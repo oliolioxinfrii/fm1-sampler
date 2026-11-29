@@ -4,7 +4,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../android/app/s
 const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
 for(const script of scripts)new vm.Script(script);
 const main=scripts[0],extract=(a,b)=>{const i=main.indexOf(a),j=main.indexOf(b,i);assert(i>=0&&j>i);return main.slice(i,j);};
-const key=extract('function restorationKey(){','function process(){');
+const key=extract('function restorationKey(){','function applyRestorationStage(');
 const fft=extract('function fft(','const win=');
 const test=vm.runInNewContext(`(()=>{let p={dc:false,click:false,hum:false,denoise:false,filter:false,expand:false},profile=null,profileVersion=0;${key}${fft}
 let base=restorationKey();p.gain=true;p.level=12;p.comp=true;p.ct=-20;p.pitch=4;if(base!==restorationKey())throw Error('preparation invalidates restoration');
@@ -17,3 +17,14 @@ profileVersion++;if(restorationKey()===learned)throw Error('new profile did not 
 let re=Float64Array.from({length:1024},(_,i)=>Math.sin(i*.37)+.2*Math.cos(i*.11)),im=new Float64Array(1024),original=re.slice();fft(re,im);fft(re,im,true);for(let i=0;i<re.length;i++)if(Math.abs(re[i]-original[i])>1e-10||Math.abs(im[i])>1e-10)throw Error('FFT round trip');
 return true})()`);
 assert(test);console.log('field performance: script syntax, restoration invalidation and FFT round trip passed');
+
+// Execute the same worker program, using a deterministic message sink.
+const pure=extract('function difference(','function fft(')+extract('function fft(','const win=')+extract('function spectrum(','function learn(')+extract('function denoise(','let restoredKey=')+extract('function applyRestorationStage(','let restoreWorker=');
+const workerSource=new Function("const restoration=['dc','click','hum','denoise','filter','expand'];"+pure+"return restorationWorkerSource()")();
+new vm.Script(workerSource);
+const messages=[],self={postMessage:m=>messages.push(m)};
+new Function('self','performance',workerSource)(self,{now:()=>0});
+const source=[Float32Array.from({length:24000},(_,i)=>.02+.2*Math.sin(i*.17)+.03*Math.sin(i*.01))],params={dc:true,click:true,hum:false,denoise:false,filter:true,expand:false,hp:60,hps:12,lp:10000,lps:12};
+const load=()=>self.onmessage({data:{kind:'source',channels:source,sr:24000}}),render=(id,p,preview)=>self.onmessage({data:{kind:'render',id,key:String(id),params:p,profile:null,profileVersion:0,preview}});
+load();render(1,params,{lo:500,hi:5500});assert.equal(messages[0].kind,'preview');assert.equal(messages[0].retained[0].length,5000);assert.equal(messages[1].kind,'complete');assert.equal(messages[1].retained[0].length,24000);
+render(2,{...params,hp:120});assert.equal(messages[2].reused,2);const cached=messages[2].retained[0];load();render(3,{...params,hp:120});assert.equal(messages[3].reused,0);assert.deepEqual(messages[3].retained[0],cached);console.log('field worker: preview ordering, cache reuse and full output equality passed');
