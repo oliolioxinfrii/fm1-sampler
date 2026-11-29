@@ -2,7 +2,7 @@
 
 An eight-track sampler, audio looper, generative instrument and field-recording workstation for Android, using the M-VAVE FM-1 as a USB-connected hardware control surface and audio interface. The phone performs the DSP and stores samples and projects; the FM-1 provides musical keys, seven encoders, dedicated function buttons and a 240 × 240 display.
 
-**Current development:** Android 0.44-experimental.14 (version code 96), on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The native SAMPLER firmware is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp). The main branch remains the 0.40 baseline. This is an experimental integration, not a qualified public release.
+**Current experimental version:** Android 0.44-experimental.14. See [development documentation](docs/development.md) for build instructions, implementation notes and validation status.
 
 ## Guide
 
@@ -10,22 +10,13 @@ An eight-track sampler, audio looper, generative instrument and field-recording 
 - [Generative deck](GENERATIVE.md) — field-based phrase generation, eight independent generators, controls and resampling.
 - **[Field recorder](docs/field-recording.md)** — recording, spectral examination, FFT sizes and bins, window functions, restoration, residue monitoring, sample preparation and export.
 - [Firmware installation and compatibility](#firmware-installation-and-compatibility)
-- [Surface v2 technical reference](docs/surface-v2.md) · [Legacy protocol](PROTOCOL.md)
-- [Build and test](#build-and-test)
+- [Build and development](docs/development.md) · [Firmware technical reference](docs/surface-v2.md)
 
-## Architecture and displays
+## Phone and hardware
 
-| Component | Responsibility |
-|---|---|
-| Android | Native sampler DSP and audio engine, generative sequencers, project and sample storage, field recorder (local WebView / Web Audio), authoritative control state |
-| FM-1 | Physical performance and editing controls, native page graphics, local parameter prediction, USB MIDI and audio input/output |
-| USB | Bidirectional control and state via MIDI; audio streamed between phone and instrument |
+The Android phone runs the instruments, processes audio and stores samples and projects. The FM-1 provides physical performance and editing controls, a parameter display and USB audio input/output. Both devices share light and dark themes. The phone interface is designed for landscape use.
 
-The native surface no longer receives a stream of drawing commands for every knob or pictograph. It receives semantic page state, normalized values, formatted labels and analysis data, then draws locally. Pending edits can move bars immediately; numerical labels use confirmed phone-formatted values. Discrete choices and continuous endpoints saturate instead of wrapping. Eligible continuous controls accelerate during rapid encoder movement.
-
-Phone and instrument share light/dark themes. The landscape phone UI expands horizontally to use available display space; the physical camera cutout is accommodated locally where applicable. The hardware's compact plots use the same semantic colors but adapt the information density to its display: wider granular and reverb diagrams, a keyboard that moves along an octave rail, and an arpeggiator illustration with all lowest reference pitches blue and highest reference pitches violet for the selected octave range. That illustration is not a live held-note transcription.
-
-The older screenshots in [shots/](shots/) are archival v0.37 images, not representations of the current UI.
+The screenshots in [shots/](shots/) show an older version (0.37).
 
 ## Getting started
 
@@ -51,7 +42,7 @@ The Tape and Generative decks are separate instruments with a shared set of trac
 | K1–K4 | Parameters shown on the current page | — |
 | OCT −/+ | Octave selection in the musical decks | — |
 
-HOME/GLO holds are approximately 600 ms; REC hold approximately 700 ms. In the field recorder, short REC is permitted before loading a source; ordinary edits are locked until a file or nonempty recording is available. Musical keys do not play field material. See the individual guides for contextual behavior.
+In the field recorder, short REC is permitted before loading a source; ordinary edits are locked until a file or nonempty recording is available. Musical keys do not play field material. See the individual guides for contextual behavior.
 
 ## Tape sampler and looper
 
@@ -115,11 +106,11 @@ The filter and tape insert are track-local; delay and reverb return characterist
 
 ### Samples, files and projects
 
-The library includes bundled samples and USER material imported from disk, captured through the microphone, resampled from Generative or exported by the field recorder. Tape sample import uses Android decoding and the sampler's WAV import path (distinct from the field recorder's decoder). On loading, the sampler applies its own level normalization; this is separate from the field recorder's optional peak normalization. The tuning-fork control estimates a root pitch for supported melodic playback.
+The library includes bundled samples and USER material imported from disk, captured through the microphone, resampled from Generative or exported by the field recorder. On loading, the sampler applies its own level normalization; this is separate from the field recorder's optional peak normalization. The tuning-fork control estimates a root pitch for supported melodic playback.
 
-The phone's FOLDER opens the file manager; LOAD imports audio; MIC captures a sample; PROJECT provides project actions; EDIT opens the original editor. Grain controls remain under SAMPLE rather than occupying the folder shortcut.
+The phone's FOLDER opens the file manager; LOAD imports audio; MIC captures a sample; PROJECT provides project actions; EDIT opens the original editor. Grain controls are under SAMPLE.
 
-SAVE PROJECT stores both decks' source WAVs, eight track configurations, generator configurations, mixer/FX and loop settings, and float loop PCM. Load restores a stopped session. Voices in flight, effect tails, active recording and an unsaved field workspace are not serialized. The file manager opens, renames and deletes USER WAVs and projects, with deletion confirmation and active-source protection. It does not modify bundled sounds. The current project format is local and sample-rate/byte-order dependent; it is not promised to be portable between arbitrary devices. Back up important audio separately.
+SAVE PROJECT stores both decks' samples, track and generator settings, mixer/FX settings and recorded loops. Load restores a stopped session. Voices in flight, effect tails, active recording and an unsaved field workspace are not serialized. The file manager opens, renames and deletes USER WAVs and projects, with deletion confirmation and active-source protection. It does not modify bundled sounds. Projects are stored locally; compatibility across different devices is not guaranteed. Back up important audio separately.
 
 ## Field recorder
 
@@ -127,105 +118,28 @@ See the [field recording guide](docs/field-recording.md) for recording, spectral
 
 ### Denoise / noise selection
 
-In the DENOISE window's NOISE SELECT mode, K1 (NOISE IN) and K2 (NOISE OUT) adjust the candidate noise interval. Both encoders accelerate during rapid rotation; the adjustment stride scales with the visible time span.
+Open DENOISE with LFO. Use K1 (NOISE IN) and K2 (NOISE OUT) to select a noise-only interval; turn slowly for fine adjustment or quickly for larger changes. Zoom in for more precise adjustment.
 
-- Drag the main spectrogram to pan; pinch with two fingers to zoom around their midpoint. Horizontal, vertical and diagonal pinches are supported.
-- Tap or drag the full-recording overview strip below the spectrogram to scrub the viewport without changing zoom. It is a single-finger scrub control. If a gesture starts on the spectrogram, a second contact landing on the strip can join the pinch without initiating a competing scrub.
-- Touch navigation does not change the noise interval or the main editor's IN/OUT markers.
-- When an encoder actually changes a noise boundary outside the visible range, the viewport expands toward that boundary, whether it was already offscreen or just crossed the edge. The opposite viewport edge remains fixed: an OUT marker to the right expands the right edge; a marker to the left expands the left edge. The rule applies to either encoder according to the marker's actual position.
-- Expansion includes a margin of 10% of the previous visible time span where the recording permits. Edits within the viewport, unchanged boundary values and manual navigation do not trigger automatic reframing.
+- Drag the spectrogram to pan and pinch with two fingers to zoom.
+- Tap or drag the overview strip below the spectrogram to scrub through the recording without changing zoom.
+- Touch navigation does not change the noise selection or the main editor's IN/OUT markers.
 
-These gesture and viewport changes are APK-only; an already compatible SAMPLER surface v2 installation does not need another firmware flash.
+Use AUTO to propose a noise interval, then inspect it before pressing LEARN. After learning, K1 controls reduction and K2 controls sensitivity. See the [denoise guide](docs/field-recording.md#denoise--lfo) for more detail.
 
 ## Firmware installation and compatibility
 
-There are two distinct firmware families:
+The current app is designed for the native SAMPLER surface v2 firmware. Older sampler workbench firmware is supported through a legacy fallback; do not assume older APKs are compatible with the native surface.
 
-| | Native SAMPLER / surface v2 | Legacy sampler workbench |
-|---|---|---|
-| Source | [surface-firmware/](surface-firmware/) | [firmware/](firmware/) |
-| Platform | fm1-base / Felucca | Original M-VAVE-derived firmware |
-| Display | Local semantic renderer | Phone-issued drawing commands |
-| Package/install | `sampler.fwsc`, Slipway or fm1-base installer | [Legacy workbench](firmware/FM1-Sampler-Workbench.html) |
-| APK | 0.41 or compatible later build | Older APKs; current APK retains legacy fallback |
+Use the [repository releases](../../releases) for published packages, or [build from source](docs/development.md#build-and-test) for the current experimental version. The FM-1 appears as **SAMPLER FM-1** when connected over USB. The phone must remain connected to produce sound and edit projects; this is not a standalone sampler.
 
-Current development targets native SAMPLER. The USB product is **SAMPLER FM-1**; its provisional identity prefix is `FM-1_941`. It advertises USB audio input and output and companion communication; BLE and Wi-Fi are disabled. It is not a standalone sampler. The phone must be connected to produce sound and edit project state.
+Before first installation or switching firmware families, follow the [installation and recovery instructions](docs/surface-v2.md#installer-discovery). Keep a verified recovery firmware package. Do not write raw flash dumps as firmware packages. For an already compatible device, use Slipway or the platform's supported local-file installer. Application-only updates generally do not require flashing again.
 
-Use the [repository releases](../../releases) for published artifacts where available. For experimental builds use the source/build steps below rather than assuming a release attachment is current. Keep a verified stock/recovery firmware and an independently verified known-good package. A data backup is not necessarily a bootable firmware image.
+## Build and development
 
-**First installation / switching firmware families:** see [Surface v2 installation and recovery notes](docs/surface-v2.md#installer-discovery). Verify device identity before writing. If the original firmware does not respond to the standard updater, restore verified stock using the legacy workbench before moving to SAMPLER. Do not write raw flash dumps as `.fwsc` packages. Do not assume USB detection alone establishes OTA compatibility.
-
-For a device already running a compatible firmware, use Slipway's local-file installation or the pinned platform's local USB MIDI installer on a computer. Disconnect other MIDI applications first. The experimental prefix is not allocated for public distribution; coordinate with the platform maintainers before catalogue submission. APK-only changes (such as the field recorder's new startup screen) need not be flashed.
-
-## Build and test
-
-### Android APK (Linux / WSL)
-
-Prerequisites: JDK 17, Gradle 8.9, Android SDK platform 34, CMake 3.22.1, NDK 28.2.13676358, and Node.js for the field regression harness. Configure SDK paths for your machine; these are example paths for an existing WSL toolchain.
-
-```sh
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
-export ANDROID_HOME="$HOME/android-sdk"
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="$JAVA_HOME/bin:$HOME/gradle/gradle-8.9/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-
-node tools/test_field_performance.js
-(cd android && gradle :app:assembleDebug)
-```
-
-The APK is `android/app/build/outputs/apk/debug/app-debug.apk`. Debug application ID: `com.ferluht.fm1sampler.experimental`. Install with `adb install -r` on Linux, or Windows ADB from WSL:
-
-```sh
-export PATH="/mnt/c/Android/platform-tools:$PATH"
-adb.exe devices -l
-adb.exe install -r "$(wslpath -w "$PWD/android/app/build/outputs/apk/debug/app-debug.apk")"
-```
-
-When the FM-1 occupies the phone USB port, use wireless ADB, connecting to the address/port shown by Android Wireless debugging. Do not hard-code a previous pairing port.
-
-### Native surface firmware
-
-Run from the repository root. The wrapper pins fm1-base to a specific revision, including its submodules; use its documented dependencies and a clean checkout. First-time toolchain setup and device installation are detailed in [surface-v2.md](docs/surface-v2.md).
-
-```sh
-bash tools/build_surface.sh --host
-python3 tools/test_surface_firmware.py
-bash tools/build_surface.sh
-cp surface-firmware/build/sampler.fwsc \
-   "surface-firmware/build/sampler-0.41-$(git rev-parse --short HEAD).fwsc"
-```
-
-The device package is `surface-firmware/build/sampler.fwsc`. The firmware identity and missing catalogue metadata warnings are intentional for development. On WSL without direct USB access, export the package to Windows and install via the platform updater rather than expecting Linux USB MIDI to be available.
-
-### Engine regressions and diagnostics
-
-```sh
-cd engine
-make -j"$(nproc)" "$PWD/build/test_app" "$PWD/build/test_study_layout" \
-    "$PWD/build/test_surface_v2" "$PWD/build/test_field_controls"
-./build/test_app
-./build/test_study_layout
-./build/test_surface_v2
-./build/test_field_controls
-```
-
-Use the host simulator for firmware layout/communication regressions. Host tests do not establish real USB, audio or display behavior. For Android diagnostics: `adb logcat -s fm1sampler:I FM1Field:D` (or `adb.exe` on WSL). The [field guide](docs/field-recording.md#performance-and-diagnostics) describes timing reports.
-
-## Development structure
-
-| Path | Contents |
-|---|---|
-| `engine/dsp/` | Native sampler algorithms, envelope, filter, grain/echo processing, stretch, tape, reverb, delay and arp |
-| `engine/session/` | Audio routing, track mixing, looper, library and worker operations |
-| `engine/app/` | Control dispatch, generator configuration, project persistence, surface protocol |
-| `engine/ui/` | Phone deck/editor drawing, layouts, pictographs and gestures |
-| `android/` | Android application, USB MIDI/audio, native bridge, local field recorder asset |
-| `surface-firmware/` | Current native FM-1 surface |
-| `shared/surface_v2.h` | Shared semantic protocol definitions |
-| `firmware/` | Legacy M-VAVE-derived firmware and workbench |
+See [development documentation](docs/development.md) for Android and firmware builds, WSL installation, regression tests, diagnostics and implementation history.
 
 ## Status and limitations
 
-The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The 0.44 experimental app includes noise-selection acceleration, corrected touch-gesture handling and anchored offscreen-marker reveal. The corresponding JavaScript regression assertions have passed in a JavaScript runtime; the local Node/Gradle build and physical Pixel 10a validation of the latest revision have not been independently verified. The field workspace is in-memory; save material before replacing it or closing the app. The field restoration worker is asynchronous, but expensive spectrogram generation, final preparation and WAV construction can still affect responsiveness. USB audio/microphone routing varies with Android configuration.
+This is experimental software, not a qualified public release. The field workspace is not saved with projects; export material before replacing it or closing the app. Long recordings, detailed spectrograms and audio export can take time. USB audio and microphone routing depend on Android configuration. See [development status](docs/development.md#validation-status) for the latest testing information.
 
 The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for the current experimental APK.
