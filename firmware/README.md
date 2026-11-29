@@ -1,3 +1,5 @@
+> **Legacy firmware:** this directory contains the original M-VAVE-derived firmware, not the current native SAMPLER firmware. For 0.41 development and installation see the [main README](../README.md) and [Surface v2](../docs/surface-v2.md). The following material is retained for historical use and recovery.
+
 # FM1 Open V14
 
 English · [简体中文](README.zh-CN.md)

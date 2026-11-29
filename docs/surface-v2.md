@@ -1,4 +1,8 @@
-# Surface v2 (0.41 experimental)
+# Surface v2 — native SAMPLER firmware (0.41 experimental)
+
+[← FM-1 Sampler](../README.md) · [Field recorder](field-recording.md)
+
+This is the current firmware technical reference. The versioned sections below are a development history, not separate installation requirements.
 
 The phone remains authoritative for audio, project state and parameter formatting. The FM-1 runs the fm1-base/felucca-bsp platform, with a native renderer and a volatile cache of parameters, analysis data and pending encoder edits. No audio processing or project data is moved to the firmware. The original drawing protocol remains supported by the Android application for older firmware.
 
@@ -28,11 +32,11 @@ All messages use F0 7D 44 41 57 01 command payload F7, with seven-bit-safe paylo
 - SV_EDIT (45): context, sequence, encoder slot, signed detent count. Firmware predicts normalized feedback and accelerates eligible continuous controls. Phone rejects stale-context and duplicate edits and returns authoritative state.
 - SV_DATA (21): generation-tagged analysis chunks. Only complete transfers become visible; cached generations can be reused across page changes. SV_REQUEST (46) requests missing data. State and data are refreshed periodically to repair interrupted transfers.
 
-State is not persisted to hardware flash. Background page snapshots populate the tape/generative cache opportunistically; field processing parameters are cached as pages are visited. Selection and navigation remain phone-authoritative. While a parameter edit is pending, the native renderer shows provisional normalized feedback rather than claiming exact formatted units. Graphs are native interpretations of the existing visual language, not pixel-identical reproductions. Spectrogram intensity and waveform peaks are computed on the phone; the firmware maps them to its palette. The learned noise profile still uses reduced raster data.
+State is not persisted to hardware flash. Background page snapshots populate the tape/generative cache opportunistically; field processing parameters are cached as pages are visited. Selection and navigation remain phone-authoritative. While a parameter edit is pending, the native renderer predicts bars and plots but retains the last confirmed phone-formatted label. Graphs are native interpretations of the existing visual language, not pixel-identical reproductions. Spectrogram intensity and waveform peaks are computed on the phone; the firmware maps them to its palette. The learned noise profile still uses reduced raster data.
 
 ## Tests and release gate
 
-The engine regression checks negotiation, edit acknowledgements, stale/duplicate edits, field event routing and analysis generations. The firmware host script checks native prediction, acknowledgements, incomplete analysis transfers, palette changes and USB reconnection. Run the existing engine suite as well. Before distributing, complete the device build, inspect reported memory use, check input and USB playback on FM-1, and compare native pages with the app in both themes. Slipway installation and rollback are integration checks, not changes to the community bootloader. The existing firmware remains the fallback.
+The engine regression checks negotiation, edit acknowledgements, stale/duplicate edits, field event routing and analysis generations. The firmware host script checks native prediction, acknowledgements, incomplete analysis transfers, palette changes and USB reconnection. Run the existing engine suite as well. Before distributing, complete the device build, inspect reported memory use, check input and USB playback on FM-1, and compare native pages with the app in both themes. Slipway installation and rollback are integration checks, not changes to the community bootloader. The legacy graphics firmware remains a fallback with compatible Android builds.
 
 ## Installer discovery
 
@@ -69,3 +73,7 @@ Fix custom RGB565 raster output: the platform canvas is stored byte-swapped for 
 ## Native value labels and arpeggiator pattern correction
 
 Use confirmed formatted text for every knob value, including during pending encoder edits; local prediction remains for plots and bars. The arpeggiator preview uses the DSP's continuous UP, DOWN, UPDOWN and CONVERGE index traversal and a deterministic illustrative RANDOM sequence. Three reference pitches per octave, event count from rate, all occurrences of the lowest pitch of the complete octave-dependent sequence blue, all occurrences of its highest pitch violet, all other pitches neutral; no recoloring when the visible excerpt omits either endpoint. This is a schematic rather than a display of live held MIDI notes. Regression tests cover pending text and pattern ordering/color assignments. Firmware-only change.
+
+## Current application integration (0.41-experimental.10)
+
+The field recorder uses the semantic surface for its empty state, reduced spectral map, process graphs and contextual controls. The APK selects acceleration flags for continuous sample controls, filter cutoffs, compressor controls, fades and denoise sensitivity. The existing firmware implements acceleration and endpoint limiting; these APK changes do not require a new firmware package. Current field usage and DSP details are in [field-recording.md](field-recording.md). Physical USB control and native displays have been exercised during development; latest APK-specific modal behavior and individual builds still require device verification.

@@ -1,4 +1,8 @@
-# FM1-DAW protocol v1 (USB MIDI)
+# FM1-DAW protocol v1 (USB MIDI, legacy reference)
+
+The current native SAMPLER firmware uses [Surface v2](docs/surface-v2.md). The following describes the older drawing protocol and its original firmware behavior; it is not a specification of the current surface. The Android app retains legacy compatibility, with later sampler-specific changes to key and SEL handling.
+
+[← Main README](README.md)
 
 ## FM-1 -> phone (plain MIDI)
 | Event | Message |

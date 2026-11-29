@@ -1,11 +1,48 @@
-# Generative deck — integration experiment 0.39-experimental.2
+# Generative deck
 
-Three interfaces: original editor is the hub, the designed cassette interface is Tape, Field Study II is Generative. HOME hold toggles hub/selected deck without changing the source or stopping notes; REC hold selects the other deck, preserving the current view. Deck selection is global; leaving Generative stops all its tracks. Tape clip transport is suspended in Generative and resumes on return. Switches between sources are blocked while recording/saving. The tape and generative source sample settings remain separate.
+[← FM-1 Sampler](README.md) · [Field recorder](docs/field-recording.md)
 
-Eight independent generator configurations and PCM voices feed the corresponding existing track channel (ENV, LFO, insert filter/tape, mixer, sidechain, delay/reverb returns). Generators have independent clocks and play/stop; SELECT changes the edited track, not transport. ALGORITHM browses sound, PRESETS selects scale, OCT +/- uses existing scale-state SysEx; root is in GLOBAL (ARP/KEY) or phone harmonic register. The right knobs on the hub SAMPLE subpages edit the same FIELD/MELODY/TIME/EVOLVE parameters. LENGTH is disabled. In the hub the original waveform shows the actual generator sample and voice positions; only the loop strip becomes the phrase; the right panel remains the original layout. REC on either generative view records final stereo master output including all active tracks and effects, then autosaves sample_Gen_*.wav to the library. Maximum 180 seconds, no normalization at write; existing sampler normalizes on load. Most recent saved take is automatically loaded on the selected tape track when returning to Tape. Recording and playback are independent. No firmware changes needed.
+The Generative deck is a sample-based, field-driven phrase generator. Eight independent configurations and PCM voices feed the corresponding sampler track channels, including envelope, LFO, track inserts, sidechain mixer and shared delay/reverb returns. It is distinct from the Tape deck's recorded audio loops.
 
-Hardware field-only screen uses 20x20 cells, paced round-robin RLE tile updates and palette/tile repair without a full-screen clear on ordinary drop reports. True reconnect still clears. Phone shows the more detailed field. Pin and custom behavior from experiment 1 is retained. Settings changes apply at next phrase pass; selecting a different sample stops only that track. Track processing settings are shared with the corresponding tape track; generative configurations and samples are separate. Global FX settings are common. Native tests must pass before APK installation.
+## Workflow
 
-## Experimental.3
+Hold REC from a deck to switch decks; hold HOME to enter the selected hub. Hold HOME from the original hub to open the field recorder; hold REC in a hub to return to the deck. Long GLO changes theme. Deck switching preserves the separate sample/generator configurations; leaving Generative stops its generators, while Tape transport is suspended in Generative and resumes on return. Recording/saving may block navigation.
 
-Generative deck only: HOME FIELD, SAVE MELODY, ARP TIME, SEQ EVOLVE; FX cycles phrase, SEL pins ends, ENV clears pins, LFO cycles apply, EDIT cycles displayed field, GLO short cycles root and long changes theme. Hub mappings remain unchanged. HOME/REC holds remain navigation. One finger relocates the field; two fingers change span (spread increases span) and rotate the route in the projected screen coordinates. No firmware changes. The hub waveform uses actual signed PCM extrema (both channels combined), with exact block reduction, touch pan and pinch zoom. FULL resets, FIT frames the current tape selection with margin, +/- zoom around center. Wave views are independent by track/source and reset when the underlying sample changes. Touch boundary drags map to the visible source interval and the EchoField position handle is retained; minimum selection 64 original frames. Hardware knob detents remain unchanged. Generator source waveform is view-only. No cropping/export/compression introduced in this revision.
+SELECT chooses the generator to edit, not the only one that can play. ALGORITHM browses its source; PRESETS chooses scale; OCT −/+ adjusts octave. The phone harmonic register exposes harmonic settings. PLAY starts/stops the selected generator; other tracks can keep playing. The phone field visualization depicts the generated phrase and route; it is not an audio waveform. One finger relocates the field, two fingers vary span and rotate the route.
+
+## Dedicated deck controls
+
+| Button | Action |
+|---|---|
+| HOME | FIELD |
+| SAVE | MELODY |
+| ARP | TIME |
+| SEQ | EVOLVE |
+| FX | Cycle motif / phrase |
+| SEL | Pin phrase ends |
+| ENV | Clear pins |
+| LFO | Cycle apply behavior |
+| EDIT | Cycle displayed field |
+| GLO | Cycle root |
+| REC | Start/stop stereo master resampling |
+
+| Page | K1 | K2 | K3 | K4 |
+|---|---|---|---|---|
+| FIELD | Angle (0–360°) | Span | Detail (1–12) | Seed (1–999) |
+| MELODY | Pitch depth | Evolution | Octaves (1–5) | Persistence |
+| TIME | Pace (40–180 BPM) | Start variation | Gate | End variation |
+| EVOLVE | Wander | Rate | Feedback | Depth (1–4) |
+
+The field is a parameterized spatial function from which phrase events are derived; moving or changing the field changes the resulting musical material. Use seed for reproducible starting geometry, pins to constrain selected phrase ends, and evolution/wander to vary subsequent passes. Most parameter updates take effect according to the selected apply behavior and phrase boundary; choosing a different source stops that generator.
+
+## Original editor hub
+
+In the hub the normal FX, envelope, LFO, mixer and tape insert pages process the selected generator's track. SAMPLE subpages expose the same FIELD, MELODY, TIME and EVOLVE controls as the deck. GLOBAL provides harmonic parameters; RESAMPLE controls master recording. LENGTH is not a generator loop-length editor. The hub shows the actual source waveform and voices, with an independent zoom/pan view and phrase lane. FULL/FIT and zoom are inspection tools.
+
+## Resampling and persistence
+
+Short REC records the final stereo master including active generators and effects, up to 180 seconds, and autosaves a USER WAV. Recording and generator playback are independent. When returning to Tape, the most recent take can be loaded on the selected track; the sampler applies its normal load-level handling. The field recorder can also open material for restoration and sample preparation. Projects save generator configurations and source WAVs, not active voices or transient effect tails.
+
+## FM-1 display
+
+The native surface v2 renders a reduced field map from phone-supplied values, rather than a stream of tile-drawing commands. The phone retains the larger map and authoritative parameters. Native graphical pages, acceleration, reconnect and firmware installation are documented in [Surface v2](docs/surface-v2.md). The legacy renderer remains available for older firmware; its tile-based graphics are not the current native path.
