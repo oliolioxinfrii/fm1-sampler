@@ -2,7 +2,7 @@
 
 [← FM-1 Sampler](../README.md) · [Surface firmware](surface-v2.md)
 
-The field recorder is an independent, non-destructive examination and sample-preparation environment. It is intended for listening to and inspecting environmental recordings, removing unwanted material, and preparing selected sounds for the Tape or Generative deck. The phone displays the detailed spectrogram and runs the signal processing; the FM-1 handles transport, navigation and parameter editing. This guide describes Android 0.41-experimental.10.
+The field recorder is an independent, non-destructive examination and sample-preparation environment. It is intended for listening to and inspecting environmental recordings, removing unwanted material, and preparing selected sounds for the Tape or Generative deck. The phone displays the detailed spectrogram and runs the signal processing; the FM-1 handles transport, navigation and parameter editing. This guide describes Android 0.41-experimental.11.
 
 ## Contents
 
@@ -73,7 +73,7 @@ This identity is applied independently to each channel (up to numerical precisio
 
 ### Time navigation
 
-IN (blue) and OUT (green) bound the interval to audition or export. POS (violet) chooses where ordinary audition starts within that interval. The separate dashed inspection cursor is placed by tapping a lane; it is used for scrub and for marking a noise profile independently of IN/OUT.
+IN (blue) and OUT (green) bound the interval to audition or export. POS (violet) chooses where ordinary audition starts within that interval. The separate dashed inspection cursor is placed by tapping a lane; it is used for scrub and seeds the first noise-selection interval independently of IN/OUT.
 
 - Tap to place the inspection cursor. Drag to pan; pinch to zoom. The bottom waveform overview shows the whole source and visible interval, and can reposition that view.
 - FULL returns to the complete recording; FIT frames IN–OUT. Neither changes the actual selection.
@@ -203,16 +203,18 @@ AUTO compares estimated 50 Hz and 60 Hz harmonic content near the beginning of t
 
 Noise-profile-based spectral attenuation is useful for relatively stationary background sounds such as fan noise or a constant hiss. It is not a source-separation model and does not identify semantic sound categories.
 
-1. Open DENOISE and place the inspection cursor at the beginning of a representative noise-only interval. Press N.IN.
-2. Move the inspection cursor to the end of that interval and press N.OUT. This does not change IN/OUT.
-3. Press LEARN to estimate the noise profile and enable denoising. Choose a reasonably long interval that contains the background but not the desired signal.
-4. Adjust REDUCTION and SENSITIVITY while comparing SOURCE, OUTPUT and PROCESS Δ. Replay processed audio after edits complete.
+1. Open DENOISE. The selection view shows a source spectrogram, the violet-outlined candidate, surrounding context and a full-recording navigation strip. It is independent of the main IN/OUT markers.
+2. K1 NOISE IN and K2 NOISE OUT adjust the candidate boundaries. Drag an edge or tap the full-recording strip to relocate the interval. The initial interval is near the main inspection cursor.
+3. AUTO searches the whole original recording, including later sections, for the longest detected non-silent, spectrally stationary interval. It averages up to eight fixed 1024-sample spectra per analysis cell (at most 1600 cells), compares 12 logarithmically grouped frequency-band powers and overall level against a running reference, and breaks the run on sufficiently large changes. This is a heuristic, not semantic noise recognition: a sustained wanted tone may also be selected. Inspect the highlighted interval and adjust it before learning.
+4. LEARN computes the noise profile from that exact interval on the restoration worker, enables denoising and switches to the learned spectrum line graph. K1/K2 now adjust reduction and sensitivity.
+5. From the learned graph, LEARN returns to selection without applying changes; AUTO returns to selection and proposes another candidate. LEARN again commits the new interval. The previous profile stays active until a replacement is learned; export metadata records the actual learned bounds, not a pending selection.
 
-| Knob | Range | Meaning |
+| Mode | K1 | K2 |
 |---|---|---|
-| K1 Reduction | 0–36 dB | Maximum spectral attenuation permitted by the gain floor |
-| K2 Sensitivity | 0–100% | Strength of the noise-power estimate in the attenuation rule |
-| K3/K4 | — | Use the phone profile markers and LEARN |
+| Noise selection | Noise IN | Noise OUT |
+| Learned spectrum | Reduction, 0–36 dB | Sensitivity, 0–100% |
+
+K3/K4 are unassigned. Compare SOURCE, OUTPUT and PROCESS Δ, and replay processed audio after edits complete.
 
 The algorithm uses its own fixed 1024-sample FFT, 256-sample hop and sine analysis/synthesis weighting $w[n]=\sin(\pi(n+0.5)/1024)$, independent of display settings. The learned profile is the mean squared magnitude per bin and per channel over complete frames in the selected interval of the **original source**. At least 1024 samples are required; several representative frames are preferable.
 
@@ -289,7 +291,7 @@ After examining the restoration stages, monitor RESIDUE instead of OUTPUT. A sig
 
 The full restoration chain is evaluated on a Web Worker, separate from WebView input and rendering. While edits are pending, the previous exact signal may remain visible. For a sufficiently narrow viewport (at most eight seconds and 30% of the recording), the worker may calculate an approximate local preview first, using up to two seconds of context on each side. It is labelled PREVIEW. Once a complete exact result is available it replaces the local preview. When an unchanged denoise prefix is cached, redundant local processing is skipped. The cache reuses immutable upstream results with a 96 MiB stage-output budget; this is **not** the app's total memory limit.
 
-Rapid edits are coalesced and stale results are rejected. Already-playing audio is a snapshot; replay to audition new restoration settings. Source audition does not require restoration. Processed playback and export wait for the exact current restoration; short scrub snippets may use the last completed retained/residue signal. Spectrogram reconstruction, profile learning, final transforms and WAV construction still run synchronously and can cause short UI pauses. Longer or multichannel recordings and larger observation FFTs cost more time and memory.
+Rapid edits are coalesced and stale results are rejected. Already-playing audio is a snapshot; replay to audition new restoration settings. Source audition does not require restoration. Processed playback and export wait for the exact current restoration; short scrub snippets may use the last completed retained/residue signal. Spectrogram reconstruction, final transforms and WAV construction still run synchronously and can cause short UI pauses. Longer or multichannel recordings and larger observation FFTs cost more time and memory.
 
 For developers, from the repository root:
 

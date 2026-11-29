@@ -2,7 +2,7 @@
 
 An eight-track sampler, audio looper, generative instrument and field-recording workstation for Android, using the M-VAVE FM-1 as a USB-connected hardware control surface and audio interface. The phone performs the DSP and stores samples and projects; the FM-1 provides musical keys, seven encoders, dedicated function buttons and a 240 × 240 display.
 
-**Current development:** Android 0.41-experimental.10 (version code 92), on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The native SAMPLER firmware is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp). The main branch remains the 0.40 baseline. This is an experimental integration, not a qualified public release.
+**Current development:** Android 0.41-experimental.11 (version code 93), on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The native SAMPLER firmware is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp). The main branch remains the 0.40 baseline. This is an experimental integration, not a qualified public release.
 
 ## Guide
 
@@ -210,6 +210,6 @@ Use the host simulator for firmware layout/communication regressions. Host tests
 
 ## Status and limitations
 
-The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The latest empty-source modal and acceleration refinements still require device validation. The field workspace is in-memory; save material before replacing it or closing the app. The field restoration worker is asynchronous, but expensive spectrogram generation, noise-profile learning, final preparation and WAV construction can still affect responsiveness. USB audio/microphone routing varies with Android configuration.
+The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The latest empty-source modal and acceleration refinements still require device validation. The field workspace is in-memory; save material before replacing it or closing the app. The field restoration worker is asynchronous, but expensive spectrogram generation, final preparation and WAV construction can still affect responsiveness. USB audio/microphone routing varies with Android configuration.
 
 The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for 0.41.

@@ -20,7 +20,7 @@ int SamplerApp::surfaceContext()const{
     unsigned mode=fieldMode_?SV_FIELD:genDeck_?(editor_?SV_GEN_HUB:SV_GENERATOR):SV_TAPE;
     unsigned page=fieldMode_?std::clamp(std::atoi(fieldLines_[12].c_str())+1,0,10):mode==SV_GENERATOR?gen().page:int(page_);
     if(fieldMode_&&fieldLines_[12].empty())page=0;
-    return sv_context(mode,mode==SV_FIELD?0:track_,page,mode==SV_TAPE?algo():0);
+    return sv_context(mode,mode==SV_FIELD?0:track_,page,mode==SV_TAPE?algo():(mode==SV_FIELD&&fieldLines_[2]=="NOISE SELECT"?1:0));
 }
 void SamplerApp::surfaceEdit(const uint8_t* p,size_t n){
     if(n!=7||p[4]>=4||p[5]>126||p[6]>1)return;
@@ -105,14 +105,14 @@ void SamplerApp::drawStateSurface(uint32_t now){
     const bool dataChanged=surfaceDataContext_!=ctx||blob.gen!=surfaceDataGen_;
     if(dataChanged){surfaceDataContext_=ctx;surfaceData_=data;surfaceDataGen_=blob.gen;surfaceDataAt_=0;discardPending(5000,5010);}
     std::vector<uint8_t> p={1};cat(p,n14(ctx));cat(p,n14(surfaceAck_));
-    p.insert(p.end(),{uint8_t(theme::light),uint8_t(mode),uint8_t(track),uint8_t(page),uint8_t(mode==SV_TAPE?algo():0),uint8_t(rec?2:play?1:0)});
+    p.insert(p.end(),{uint8_t(theme::light),uint8_t(mode),uint8_t(track),uint8_t(page),uint8_t(mode==SV_TAPE?algo():(mode==SV_FIELD&&fieldLines_[2]=="NOISE SELECT"?1:0)),uint8_t(rec?2:play?1:0)});
     cat(p,n14(mask));cat(p,n14(progress));cat(p,n14(surfaceDataGen_));
     p.insert(p.end(),{uint8_t(kind),uint8_t(ma),uint8_t(mb),uint8_t(mp)});
     svString(p,title.empty()?"EMPTY":title,SV_TITLE);svString(p,name,SV_TITLE);svString(p,status,SV_STATUS);
     // Match fieldAccelerates() in field-recording.html. V2 sends already
     // accelerated detents; the legacy event carries the multiplier separately.
     for(unsigned i=0;i<4;++i){
-        const bool fieldAccel=page==0||(page==5&&i<2)||page==7||page==9||(page==4&&i==1);
+        const bool fieldAccel=page==0||(page==5&&i<2)||page==7||page==9||(page==4&&(i==1||(i==0&&fieldLines_[2]=="NOISE SELECT")));
         svKnob(p,k[i],mode==SV_TAPE||(mode==SV_FIELD&&fieldAccel)||mode==SV_GEN_HUB||mode==SV_GENERATOR);
     }
     if(p!=surfaceLast_||now-surfaceAt_>=500){surfaceLast_=p;surfaceAt_=now;sysex(SV_STATE,p,false,4900);}

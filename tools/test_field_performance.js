@@ -19,7 +19,7 @@ return true})()`);
 assert(test);console.log('field performance: script syntax, restoration invalidation and FFT round trip passed');
 
 // Execute the same worker program, using a deterministic message sink.
-const pure=extract('function difference(','function fft(')+extract('function fft(','const win=')+extract('function spectrum(','function learn(')+extract('function denoise(','let restoredKey=')+extract('function applyRestorationStage(','let restoreWorker=');
+const pure=extract('function difference(','function fft(')+extract('function fft(','const win=')+extract('function spectrum(','function learn(')+extract('function denoise(','let restoredKey=')+extract('function learnNoiseProfile(','let restoreWorker=');
 const workerSource=new Function("const restoration=['dc','click','hum','denoise','filter','expand'];"+pure+"return restorationWorkerSource()")();
 new vm.Script(workerSource);
 const messages=[],self={postMessage:m=>messages.push(m)};
@@ -40,3 +40,8 @@ noiseRender(6,{...denoiseParams,hp:120,reduction:18});assert.deepEqual(messages.
 const startupHelpers=extract('function syncStartupState()','const specs=');
 const startupCheck=new Function(startupHelpers+`let src=null;let nodes={};for(const id of ['startupNotice','file','name','status','ordinary'])nodes[id]={};nodes.stage={children:[nodes.ordinary,nodes.file,nodes.startupNotice]};const $=id=>nodes[id];syncStartupState();if(nodes.startupNotice.hidden||!nodes.ordinary.inert||nodes.file.inert)throw Error('empty gate');for(const id of ['transport','dc','filter','comp','expand','gain','norm'])if(fieldInputAllowed(false,id))throw Error('empty command '+id);for(const id of ['record','theme','exit'])if(!fieldInputAllowed(false,id))throw Error('empty allowed '+id);src=[new Float32Array(3)];syncStartupState();if(!nodes.startupNotice.hidden||nodes.ordinary.inert)throw Error('loaded gate');for(const page of [null,'filter','comp','fade','denoise','hum','gain','expand','norm'])for(let i=0;i<4;i++){let expected=!page||page==='filter'&&i<2||page==='comp'||page==='fade'||page==='denoise'&&i===1;if(fieldAccelerates(page,i)!==expected)throw Error('accel '+page+' '+i);}return true;`)();
 assert(startupCheck);assert(!main.includes('function demo()'));assert(!main.includes('demo();'));console.log('field startup: modal gate and selective acceleration passed');
+
+// Automatic stationarity search includes later material and does not accept silence.
+let seed=42;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+const sr=24000,arr=new Float32Array(sr*5);for(let i=0;i<arr.length;i++){let sec=i/sr;arr[i]=sec<1?(.1+.1*Math.sin(sec*42))*Math.sin(i*(.1+.00001*i)):sec<2?.25*Math.sin(i*.55):.08*(2*rand()-1);}
+const noiseSend=data=>{self.onmessage({data});return messages[messages.length-1]};noiseSend({kind:'source',channels:[arr],sr});let candidate=noiseSend({kind:'noise-auto',id:100}).result;assert(candidate&&candidate.lo>=sr*1.8&&candidate.hi>=sr*4.6);let learnedProfile=noiseSend({kind:'noise-learn',id:101,lo:sr*3,hi:sr*4});assert.equal(learnedProfile.result[0].length,513);assert(noiseSend({kind:'noise-learn',id:102,lo:0,hi:10}).error);noiseSend({kind:'source',channels:[new Float32Array(sr)],sr});assert.equal(noiseSend({kind:'noise-auto',id:103}).result,null);console.log('field noise: later stationary region, arbitrary profile, short rejection and silence passed');
