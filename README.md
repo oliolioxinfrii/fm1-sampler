@@ -2,7 +2,7 @@
 
 An eight-track sampler, audio looper, generative instrument and field-recording workstation for Android, using the M-VAVE FM-1 as a USB-connected hardware control surface and audio interface. The phone performs the DSP and stores samples and projects; the FM-1 provides musical keys, seven encoders, dedicated function buttons and a 240 × 240 display.
 
-**Current development:** Android 0.41-experimental.11 (version code 93), on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The native SAMPLER firmware is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp). The main branch remains the 0.40 baseline. This is an experimental integration, not a qualified public release.
+**Current development:** Android 0.44-experimental.14 (version code 96), on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The native SAMPLER firmware is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp). The main branch remains the 0.40 baseline. This is an experimental integration, not a qualified public release.
 
 ## Guide
 
@@ -29,7 +29,7 @@ The older screenshots in [shots/](shots/) are archival v0.37 images, not represe
 
 ## Getting started
 
-1. Build or obtain the matching 0.41 experimental APK and SAMPLER firmware package (see below). Do not assume an older release APK supports the native surface.
+1. Build or obtain the current 0.44 experimental APK and compatible SAMPLER surface v2 firmware package (see below). Do not assume an older release APK supports the native surface.
 2. Install the firmware using a compatible updater, then install the APK. If already running SAMPLER surface v2, most application-only updates do not require another flash.
 3. Connect the phone as USB host to the FM-1 with a data-capable cable. Grant the Android USB/MIDI permission when requested. Grant microphone permission when using recording.
 4. Open the application, verify audio routing and confirm that the hardware display follows the phone. If it does not, check the USB link and version pairing before reinstalling.
@@ -121,6 +121,22 @@ The phone's FOLDER opens the file manager; LOAD imports audio; MIC captures a sa
 
 SAVE PROJECT stores both decks' source WAVs, eight track configurations, generator configurations, mixer/FX and loop settings, and float loop PCM. Load restores a stopped session. Voices in flight, effect tails, active recording and an unsaved field workspace are not serialized. The file manager opens, renames and deletes USER WAVs and projects, with deletion confirmation and active-source protection. It does not modify bundled sounds. The current project format is local and sample-rate/byte-order dependent; it is not promised to be portable between arbitrary devices. Back up important audio separately.
 
+## Field recorder
+
+See the [field recording guide](docs/field-recording.md) for recording, spectral analysis, restoration and export.
+
+### Denoise / noise selection
+
+In the DENOISE window's NOISE SELECT mode, K1 (NOISE IN) and K2 (NOISE OUT) adjust the candidate noise interval. Both encoders accelerate during rapid rotation; the adjustment stride scales with the visible time span.
+
+- Drag the main spectrogram to pan; pinch with two fingers to zoom around their midpoint. Horizontal, vertical and diagonal pinches are supported.
+- Tap or drag the full-recording overview strip below the spectrogram to scrub the viewport without changing zoom. It is a single-finger scrub control. If a gesture starts on the spectrogram, a second contact landing on the strip can join the pinch without initiating a competing scrub.
+- Touch navigation does not change the noise interval or the main editor's IN/OUT markers.
+- When an encoder actually changes a noise boundary outside the visible range, the viewport expands toward that boundary, whether it was already offscreen or just crossed the edge. The opposite viewport edge remains fixed: an OUT marker to the right expands the right edge; a marker to the left expands the left edge. The rule applies to either encoder according to the marker's actual position.
+- Expansion includes a margin of 10% of the previous visible time span where the recording permits. Edits within the viewport, unchanged boundary values and manual navigation do not trigger automatic reframing.
+
+These gesture and viewport changes are APK-only; an already compatible SAMPLER surface v2 installation does not need another firmware flash.
+
 ## Firmware installation and compatibility
 
 There are two distinct firmware families:
@@ -210,6 +226,6 @@ Use the host simulator for firmware layout/communication regressions. Host tests
 
 ## Status and limitations
 
-The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The latest empty-source modal and acceleration refinements still require device validation. The field workspace is in-memory; save material before replacing it or closing the app. The field restoration worker is asynchronous, but expensive spectrogram generation, final preparation and WAV construction can still affect responsiveness. USB audio/microphone routing varies with Android configuration.
+The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The 0.44 experimental app includes noise-selection acceleration, corrected touch-gesture handling and anchored offscreen-marker reveal. The corresponding JavaScript regression assertions have passed in a JavaScript runtime; the local Node/Gradle build and physical Pixel 10a validation of the latest revision have not been independently verified. The field workspace is in-memory; save material before replacing it or closing the app. The field restoration worker is asynchronous, but expensive spectrogram generation, final preparation and WAV construction can still affect responsiveness. USB audio/microphone routing varies with Android configuration.
 
-The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for 0.41.
+The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for the current experimental APK.
