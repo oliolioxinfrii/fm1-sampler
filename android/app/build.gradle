@@ -2,12 +2,12 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.ferluht.fm1sampler'
     compileSdk 34
-    defaultConfig { applicationId 'com.ferluht.fm1sampler'; minSdk 23; targetSdk 30; versionCode 93; versionName "0.41" }
+    defaultConfig { applicationId 'com.ferluht.fm1sampler'; minSdk 23; targetSdk 30; versionCode 94; versionName "0.42" }
     signingConfigs { debug { enableV1Signing = true; enableV2Signing = true } }
     buildTypes {
         debug {
             applicationIdSuffix ".experimental"
-            versionNameSuffix "-experimental.11"
+            versionNameSuffix "-experimental.12"
         }
     }
     buildFeatures { prefab true }

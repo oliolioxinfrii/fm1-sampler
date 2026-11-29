@@ -45,3 +45,32 @@ assert(startupCheck);assert(!main.includes('function demo()'));assert(!main.incl
 let seed=42;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
 const sr=24000,arr=new Float32Array(sr*5);for(let i=0;i<arr.length;i++){let sec=i/sr;arr[i]=sec<1?(.1+.1*Math.sin(sec*42))*Math.sin(i*(.1+.00001*i)):sec<2?.25*Math.sin(i*.55):.08*(2*rand()-1);}
 const noiseSend=data=>{self.onmessage({data});return messages[messages.length-1]};noiseSend({kind:'source',channels:[arr],sr});let candidate=noiseSend({kind:'noise-auto',id:100}).result;assert(candidate&&candidate.lo>=sr*1.8&&candidate.hi>=sr*4.6);let learnedProfile=noiseSend({kind:'noise-learn',id:101,lo:sr*3,hi:sr*4});assert.equal(learnedProfile.result[0].length,513);assert(noiseSend({kind:'noise-learn',id:102,lo:0,hi:10}).error);noiseSend({kind:'source',channels:[new Float32Array(sr)],sr});assert.equal(noiseSend({kind:'noise-auto',id:103}).result,null);console.log('field noise: later stationary region, arbitrary profile, short rejection and silence passed');
+
+// Exercise the actual selection handlers in isolation, including the V2 stride.
+const noiseNavigation=extract('function setNoiseBound(','function scheduleNoiseGraph()')+extract('function bindNoiseGraph(){','function requestNoise(kind){');
+const noisePolicy=extract('function fieldAccelerates(','function fieldInputAllowed(');
+const noiseGestureCheck=new Function('assert',noiseNavigation+noisePolicy+`
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),sr=48000,N=1024,duration=()=>300,src=[{length:300*sr}];
+let p0=10,p1=10.65,a=.1,b=.9,pos=.2,cursor=.3,v0=.2,v1=.4,noiseView=null,noiseJob={id:3},noiseMessage='pending';
+const node=()=>({getBoundingClientRect:()=>({left:0,width:1000}),setPointerCapture(){},hasPointerCapture(){return true;}});
+const cv=node(),ov=node(),$=id=>id==='graph'?cv:ov;
+let draws=0,edits=0;function scheduleNoiseGraph(){draws++;}function syncParams(){edits++;}function refreshWindowState(){}function draw(){}
+const e=(pointerId,x)=>({pointerId,clientX:x,preventDefault(){}});
+const sameSelection=()=>{assert.equal(p0,10);assert.equal(p1,10.65);assert.equal(a,.1);assert.equal(b,.9);assert.equal(pos,.2);assert.equal(cursor,.3);assert.equal(v0,.2);assert.equal(v1,.4);assert.equal(noiseJob.id,3);assert.equal(noiseMessage,'pending');assert.equal(edits,0);};
+const width=()=>noiseSpan()[1]-noiseSpan()[0],near=(a,b)=>assert(Math.abs(a-b)<1e-8);
+bindNoiseGraph();const start=noiseSpan()[0],w=width();
+cv.onpointerdown(e(1,500));cv.onpointerup(e(1,500));near(noiseSpan()[0],start);sameSelection();
+cv.onpointerdown(e(2,500));cv.onpointermove(e(2,250));cv.onpointerup(e(2,250));near(noiseSpan()[0],start+w*.25);near(width(),w);sameSelection();
+cv.onpointerdown(e(3,250));cv.onpointerdown(e(4,750));const anchor=noiseSpan()[0]+width()*.5;
+cv.onpointermove(e(3,0));cv.onpointermove(e(4,1000));near(width(),w*.5);near(noiseSpan()[0]+width()*.5,anchor);
+cv.onpointerup(e(4,1000));const afterPinch=noiseSpan()[0];cv.onpointermove(e(3,100));assert(noiseSpan()[0]<afterPinch);cv.onpointercancel(e(3,100));const stopped=noiseSpan()[0];cv.onpointermove(e(3,500));near(noiseSpan()[0],stopped);sameSelection();
+ov.onpointerdown(e(5,800));near((noiseSpan()[0]+noiseSpan()[1])/2,240);ov.onpointermove(e(5,1000));near(noiseSpan()[1],300);sameSelection();
+cv.onwheel({...e(6,500),deltaY:-300});assert(width()<w*.5);sameSelection();assert(draws>0);
+setNoiseView(10,10.01);assert.equal(noiseSurfaceStep(),1);const fine=noiseStride();
+setNoiseView(0,300);assert(noiseStride()>fine*100);assert(noiseSurfaceStep()>1);
+assert(fieldAccelerates('denoise',0,true)&&fieldAccelerates('denoise',1,true));assert(!fieldAccelerates('denoise',0,false)&&fieldAccelerates('denoise',1,false));
+setNoiseView(9.9,11);const keep=width();setNoiseBound('noiseEnd',12);near(p1,12);near(width(),keep);assert(noiseSpan()[1]>=12);assert.equal(noiseJob,null);
+setNoiseBound('noiseStart',20);near(p0,p1-N/sr);assert(p0<p1);
+setNoiseBound('noiseEnd',500);near(p1,300);setNoiseBound('noiseStart',-1);near(p0,0);
+assert.equal(a,.1);assert.equal(b,.9);return true;`)(assert);
+assert(noiseGestureCheck);console.log('field noise navigation: pan, pinch, wheel, overview, boundary isolation and acceleration stride passed');
