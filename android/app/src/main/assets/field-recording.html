@@ -232,13 +232,12 @@ function setNoiseBound(key,value){
   const after=key==='noiseStart'?p0:p1;
   if(after===before)return;
   noiseJob=null;noiseMessage='';
-  // Follow a visible edge when an encoder moves it beyond the viewport.
-  // Never snap back to an offscreen edge just because the user navigated away.
-  const w=hi-lo;
-  if(before>=lo&&before<=hi&&(after<lo||after>hi)){
-    const left=after<lo?after-w*.1:after-w*.9;
-    setNoiseView(left,left+w);
-  }
+  // Only an actual boundary edit reveals an offscreen marker. Expand the
+  // viewport on that side, preserving its opposite edge and existing context,
+  // whether the marker started inside or outside the manually chosen view.
+  const pad=(hi-lo)*.1;
+  if(after<lo)setNoiseView(Math.max(0,after-pad),hi);
+  else if(after>hi)setNoiseView(lo,Math.min(dur,after+pad));
   syncParams();refreshWindowState();draw();
 }
 function noiseSpan(){

@@ -83,11 +83,34 @@ cv.onpointerup(e(14,200));cv.onpointerup(e(15,1400));sameSelection();
 setNoiseView(10,10.01);assert.equal(noiseSurfaceStep(),1);const fine=noiseStride();
 setNoiseView(0,300);assert(noiseStride()>fine*100);assert(noiseSurfaceStep()>1);
 assert(fieldAccelerates('denoise',0,true)&&fieldAccelerates('denoise',1,true));assert(!fieldAccelerates('denoise',0,false)&&fieldAccelerates('denoise',1,false));
-setNoiseView(9.9,11);const keep=width();setNoiseBound('noiseEnd',12);near(p1,12);near(width(),keep);assert(noiseSpan()[1]>=12);assert.equal(noiseJob,null);
-setNoiseBound('noiseStart',20);near(p0,p1-N/sr);assert(p0<p1);
-setNoiseBound('noiseEnd',500);near(p1,300);setNoiseBound('noiseStart',-1);near(p0,0);
-assert.equal(a,.1);assert.equal(b,.9);return true;`)(assert);
-assert(noiseGestureCheck);console.log('field noise navigation: pan, pinch, wheel, overview, boundary isolation and acceleration stride passed');
+// Visible marker crossing the right edge expands only that edge.
+setNoiseView(9.9,11);setNoiseBound('noiseEnd',12);near(p1,12);near(noiseSpan()[0],9.9);near(noiseSpan()[1],12.11);assert.equal(noiseJob,null);
+// Moving an already offscreen OUT in either direction must reveal it.
+for(const target of [11.9,12.1]){
+  p1=12;setNoiseView(2,4);near(noiseSpan()[1],4);
+  setNoiseBound('noiseEnd',target);near(p1,target);near(noiseSpan()[0],2);near(noiseSpan()[1],target+.2);
+}
+// Symmetric behavior for IN, whether crossing or already offscreen.
+p0=10;p1=14;setNoiseView(9,13);setNoiseBound('noiseStart',8);
+near(noiseSpan()[0],7.6);near(noiseSpan()[1],13);
+for(const target of [7.9,8.1]){
+  p0=8;setNoiseView(10,13);
+  setNoiseBound('noiseStart',target);near(p0,target);near(noiseSpan()[0],target-.3);near(noiseSpan()[1],13);
+}
+// Follow the marker's actual side, not its IN/OUT label.
+p0=8;p1=14;setNoiseView(1,3);setNoiseBound('noiseStart',8.5);
+near(noiseSpan()[0],1);near(noiseSpan()[1],8.7);
+setNoiseView(20,25);setNoiseBound('noiseEnd',13);
+near(noiseSpan()[0],12.5);near(noiseSpan()[1],25);
+// In-view edits and no-op edits preserve the manually chosen viewport.
+setNoiseView(7,15);setNoiseBound('noiseEnd',12);near(noiseSpan()[0],7);near(noiseSpan()[1],15);
+setNoiseView(20,25);setNoiseBound('noiseEnd',12);near(noiseSpan()[0],20);near(noiseSpan()[1],25);
+// Recording endpoints and minimum selection length remain clamped.
+setNoiseView(9,11);setNoiseBound('noiseEnd',500);near(p1,300);near(noiseSpan()[0],9);near(noiseSpan()[1],300);
+setNoiseView(20,25);setNoiseBound('noiseStart',-1);near(p0,0);near(noiseSpan()[0],0);near(noiseSpan()[1],25);
+setNoiseBound('noiseStart',500);near(p0,p1-N/sr);assert(p0<p1);near(noiseSpan()[1],300);
+assert.equal(a,.1);assert.equal(b,.9);assert.equal(pos,.2);assert.equal(cursor,.3);assert.equal(v0,.2);assert.equal(v1,.4);return true;`)(assert);
+assert(noiseGestureCheck);console.log('field noise navigation: pan, pinch, wheel, overview, boundary isolation, acceleration stride and anchored offscreen reveal passed');
 
 // The graph is a .window, not a .popup: native touch handling needs a matching selector.
 assert(/<div id="popup" class="window"/.test(html));assert(/#popup\[data-process=denoise\] #graph\{touch-action:none/.test(html));console.log('field noise touch: matching touch-action selector, 2D pinch and strip isolation passed');
