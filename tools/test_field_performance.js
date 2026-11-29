@@ -28,3 +28,10 @@ const source=[Float32Array.from({length:24000},(_,i)=>.02+.2*Math.sin(i*.17)+.03
 const load=()=>self.onmessage({data:{kind:'source',channels:source,sr:24000}}),render=(id,p,preview)=>self.onmessage({data:{kind:'render',id,key:String(id),params:p,profile:null,profileVersion:0,preview}});
 load();render(1,params,{lo:500,hi:5500});assert.equal(messages[0].kind,'preview');assert.equal(messages[0].retained[0].length,5000);assert.equal(messages[1].kind,'complete');assert.equal(messages[1].retained[0].length,24000);
 render(2,{...params,hp:120});assert.equal(messages[2].reused,2);const cached=messages[2].retained[0];load();render(3,{...params,hp:120});assert.equal(messages[3].reused,0);assert.deepEqual(messages[3].retained[0],cached);console.log('field worker: preview ordering, cache reuse and full output equality passed');
+
+// A valid cached denoise prefix should bypass a redundant local FFT render.
+const denoiseParams={...params,denoise:true,reduction:15,sensitivity:55},noise=[new Float64Array(513).fill(.01)];
+load();let offset=messages.length;const noiseRender=(id,p)=>self.onmessage({data:{kind:'render',id,key:String(id),params:p,profile:noise,profileVersion:1,preview:{lo:500,hi:5500}}});
+noiseRender(4,denoiseParams);assert.deepEqual(messages.slice(offset).map(m=>m.kind),['preview','complete']);offset=messages.length;
+noiseRender(5,{...denoiseParams,hp:120});assert.deepEqual(messages.slice(offset).map(m=>m.kind),['complete']);assert.equal(messages[offset].reused,3);offset=messages.length;
+noiseRender(6,{...denoiseParams,hp:120,reduction:18});assert.deepEqual(messages.slice(offset).map(m=>m.kind),['preview','complete']);assert.equal(messages[offset+1].reused,2);console.log('field worker: cached denoise preview bypass passed');

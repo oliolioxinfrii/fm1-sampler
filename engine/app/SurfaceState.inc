@@ -109,7 +109,7 @@ void SamplerApp::drawStateSurface(uint32_t now){
     cat(p,n14(mask));cat(p,n14(progress));cat(p,n14(surfaceDataGen_));
     p.insert(p.end(),{uint8_t(kind),uint8_t(ma),uint8_t(mb),uint8_t(mp)});
     svString(p,title.empty()?"EMPTY":title,SV_TITLE);svString(p,name,SV_TITLE);svString(p,status,SV_STATUS);
-    for(auto& q:k)svKnob(p,q,mode==SV_TAPE||(mode==SV_FIELD&&page==0)||mode==SV_GEN_HUB||mode==SV_GENERATOR);
+    for(unsigned i=0;i<4;++i)svKnob(p,k[i],mode==SV_TAPE||(mode==SV_FIELD&&(page==0||(page==5&&i<2)))||mode==SV_GEN_HUB||mode==SV_GENERATOR);
     if(p!=surfaceLast_||now-surfaceAt_>=500){surfaceLast_=p;surfaceAt_=now;sysex(SV_STATE,p,false,4900);}
     // A generation-tagged cache transfer, no drawing coordinates or colors.
     // Periodic retransmit repairs any incomplete transfer without changing the generation.
