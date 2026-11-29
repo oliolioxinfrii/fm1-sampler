@@ -6,7 +6,7 @@ main{padding:20px 18px 30px}h1{font-size:24px;letter-spacing:-.6px;font-weight:6
 .waveheader{height:28px;gap:6px;font-size:10px;padding:0 6px}.headread{display:flex;align-items:baseline;gap:4px;white-space:nowrap}.headread b{font-weight:normal;color:var(--wtext)}.headread span{font-weight:bold}.headbuttons{display:flex;gap:3px;flex:none}.waveheader #cursorRead,.waveheader #zoomRead{white-space:nowrap}.lanes{height:264px}.finalview{height:264px!important}.finalview canvas{height:239px!important}.register{gap:2px}.processrow,.processrow button{height:22px;min-height:22px}.processrow .keyhint{font-size:8px;color:var(--dim);margin-left:auto}.processrow .single[aria-pressed=true] .keyhint{color:var(--wdim)}.actionrow #analysisWindow{flex:0 0 80px;padding:0 3px}.actionrow .savebtn{flex:1.65}.actionrow .statusbox{flex:1.7}.simkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:9px 0 12px}.simkeys button{height:34px;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 7px;font: bold 11px monospace;touch-action:none}.simkeys small{font:9px monospace;color:var(--dim)}.simkeys button[aria-pressed=true] small{color:var(--wdim)}.simhint{font:11px monospace;color:var(--dim)}#spectralScale{font-size:10px;padding:0 8px;gap:7px}.actionrow .rec{color:var(--red)}.actionrow .rec[aria-pressed=true]{background:var(--red);color:white}
  .simleft{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.simencoder{border:1px solid var(--outline);background:var(--shell);padding:7px;display:grid;grid-template-columns:26px minmax(0,1fr) 26px;gap:4px;align-items:center;font:11px monospace}.simencoder label{grid-column:1/-1;color:var(--dim);font-weight:bold}.simencoder output{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.simencoder button{height:30px;font:16px monospace}.simencoder button:focus-visible{outline:2px solid var(--blue)}@media(max-width:550px){.simleft{gap:4px}.simencoder{padding:4px;grid-template-columns:20px minmax(0,1fr) 20px;gap:2px;font-size:9px}}  .saveNotice{position:absolute;inset:0;z-index:1000}.saveNotice[hidden]{display:none!important}.saveCurtain{position:absolute;inset:0;background:#10152366;touch-action:none}.savePanel{position:absolute;left:330px;top:164px;width:300px;height:121px;padding:6px;display:grid;gap:8px;align-content:start}.savePanel #saveNoticeTitle{background:var(--blue);color:white;padding:6px 8px;font-weight:bold}.dark .savePanel #saveNoticeTitle{color:#10101a}.savePanel #saveNoticeLabel,.savePanel #saveNoticeInfo{padding:0 6px}.savePanel #saveNoticeInfo{font-size:10px;color:var(--dim)}.saveTrack{margin:0 6px;height:15px;padding:2px;overflow:hidden}.saveTrack i{display:block;width:0;height:100%;background:var(--blue)}.savePanel[data-state="done"] #saveNoticeTitle,.savePanel[data-state="done"] .saveTrack i{background:var(--green)}.savePanel[data-state="error"] #saveNoticeTitle{background:var(--red)}
 .startupNotice{position:absolute;inset:0;z-index:1100;display:grid;place-items:center;touch-action:none}.startupNotice[hidden]{display:none!important}.startupCurtain{position:absolute;inset:0;background:#10152366}.startupPanel{position:relative;width:310px;padding:7px;display:grid;gap:9px;text-align:left}.startupTitle{padding:6px 8px;background:var(--blue);color:white;font-weight:bold}.dark .startupTitle{color:#10101a}.startupPanel p{margin:0;padding:0 6px;color:var(--ink);font-size:11px;line-height:1.5}.startupPanel #startupStatus{min-height:14px;color:var(--dim);font-size:10px}.startupPanel #startupLoad{height:32px;font-weight:bold;color:var(--blue)}.startupPanel #startupLoad:disabled{opacity:.4}
- #noiseOverview{display:block;width:100%;height:20px;touch-action:none;cursor:crosshair;border:1px solid var(--outline)}.noiseAxis{font-size:9px;color:var(--dim);margin:3px 0 5px;text-align:center}.popup[data-process=denoise] .graph{touch-action:none}
+ #noiseOverview{display:block;width:100%;height:20px;touch-action:none;cursor:crosshair;border:1px solid var(--outline)}.noiseAxis{font-size:9px;color:var(--dim);margin:3px 0 5px;text-align:center}#popup[data-process=denoise] #graph{touch-action:none;cursor:grab;overscroll-behavior:contain}
 </style></head><body><main><header><h1>FM-1 / Field recording</h1><p>Examination study III · Spectral examination · Standalone interactive design study</p></header><div class="stage-wrap" id="wrap"><div class="stage" id="stage">
 <div class="at toprow" style="left:14px;top:12px;width:932px;height:34px"><div class="tag bevel" style="background:var(--blue);color:white" title="Single recording">F</div><div class="sourceName bevel"><span id="name">NO RECORDING</span></div><div class="meta inset"><span id="format">—</span><span id="duration">—</span></div><div class="meta inset" id="resolutionRead" title="Spectral analysis window">FFT 2048</div><div class="meta inset" id="spectralScale" title="Common spectral intensity scale"><i></i> −90 → 0 dBFS</div></div>
 <div class="at inset wavepanel" style="left:14px;top:53px;width:765px;height:313px"><div class="waveheader"><div class="headread"><span style="color:var(--tb)">IN</span><b id="inRead">—</b></div><div class="headread"><span style="color:var(--tg)">OUT</span><b id="outRead">—</b></div><div class="headread"><span style="color:var(--tv)">POS</span><b id="posRead">—</b></div><div class="headread"><span style="color:var(--ta)">PIT</span><b id="pitchRead">—</b></div><span id="cursorRead">CURSOR 0.000 s</span><span id="zoomRead">1.00×</span><div class="headbuttons"><button id="scrub" aria-pressed="false">SCRUB</button><button id="amp" aria-pressed="false" title="Residue display and audition +12.04 dB; export unaffected">RES ×4</button><button id="final" aria-pressed="false">FINAL</button></div></div><div class="lanes" id="lanes"><div class="lane"><button class="lane-label" data-monitor="source" aria-pressed="false"><span style="color:var(--tb)">SOURCE</span><small>ORIGINAL</small></button><canvas id="sourceWave" width="695" height="88" aria-label="Source spectrogram"></canvas></div><div class="lane"><button class="lane-label" data-monitor="residue" aria-pressed="false"><span style="color:var(--tv)">RESIDUE</span><small id="resLabel">CHAIN Δ</small></button><canvas id="residueWave" width="695" height="88" aria-label="Removed signal spectrogram"></canvas></div><div class="lane"><button class="lane-label" data-monitor="retained" aria-pressed="true"><span style="color:var(--tg)">OUTPUT</span><small id="retainedLabel">RETAINED</small></button><canvas id="retainedWave" width="695" height="88" aria-label="Restored spectrogram"></canvas></div></div><div class="finalview" id="finalView" hidden><span id="finalLabel">FINAL / TRANSFORMED SELECTION</span><canvas id="finalWave" width="760" height="239" aria-label="Final transformed sample spectrogram"></canvas></div><div class="axisrow" id="axis"></div></div>
@@ -250,6 +250,7 @@ function noiseSpan(){
 }
 function setNoiseView(l,r){
   const dur=duration(),w=cl(r-l,Math.min(dur,64/sr),dur),left=cl(l,0,dur-w);
+  if(noiseView&&Math.abs(noiseView[0]-left)<1e-10&&Math.abs(noiseView[1]-left-w)<1e-10)return;
   noiseView=[left,left+w];scheduleNoiseGraph();
 }
 function noiseStride(){
@@ -276,48 +277,63 @@ function drawNoiseGraph(){
   $('noiseAxis').textContent=time(lo)+'  /  SOURCE  /  '+time(hi)+'     •     '+time(dur)+' total';
 }
 function bindNoiseGraph(){
-  const cv=$('graph'),ov=$('noiseOverview'),ptr=new Map();let gesture=null;
-  const xAt=(el,e)=>cl((e.clientX-el.getBoundingClientRect().left)/el.getBoundingClientRect().width,0,1);
+  const cv=$('graph'),ov=$('noiseOverview'),ptr=new Map();let gesture=null,stripId=null;
+  // Use CSS-pixel coordinates for both axes, normalized by the graph width.
+  // Do not clamp captured contacts: a finger may move outside the short graph.
+  const point=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width,y:((e.clientY??r.top??0)-(r.top??0))/r.width};};
+  const pair=()=>{const [u,v]=ptr.values();return {d:Math.max(.005,Math.hypot(u.x-v.x,u.y-v.y)),mid:(u.x+v.x)/2};};
   function resetGesture(){
-    if(ptr.size===1){const x=ptr.values().next().value;gesture={x,initial:x,moved:false};}
-    else if(ptr.size===2){const [u,v]=ptr.values();gesture={pinch:true,d:Math.max(.005,Math.abs(u-v)),mid:(u+v)/2};}
+    const [lo,hi]=noiseSpan(),span=hi-lo;
+    if(ptr.size===1){const {x}=ptr.values().next().value;gesture={x,lo,span,moved:false};}
+    else if(ptr.size===2){const {d,mid}=pair();gesture={pinch:true,d,span,anchor:lo+mid*span};}
     else gesture=null;
   }
-  cv.onpointerdown=e=>{
-    if(ptr.size>=2||ptr.has(e.pointerId))return;
-    cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,xAt(cv,e));resetGesture();
-  };
-  cv.onpointermove=e=>{
+  function graphDown(e,el){
+    if(stripId!==null||ptr.size>=2||ptr.has(e.pointerId))return;
+    e.preventDefault();el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,point(e));resetGesture();
+  }
+  function graphMove(e){
     if(!ptr.has(e.pointerId))return;
-    const x=xAt(cv,e);ptr.set(e.pointerId,x);
-    const [lo,hi]=noiseSpan(),span=hi-lo;
-    if(ptr.size===2){
-      const [u,v]=ptr.values(),d=Math.max(.005,Math.abs(u-v)),mid=(u+v)/2;
-      if(gesture?.pinch){
-        const anchor=lo+gesture.mid*span,w=cl(span*gesture.d/d,Math.min(duration(),64/sr),duration());
-        setNoiseView(anchor-mid*w,anchor+(1-mid)*w);
-      }
-      gesture={pinch:true,d,mid};return;
+    e.preventDefault();const q=point(e);ptr.set(e.pointerId,q);
+    if(ptr.size===2&&gesture?.pinch){
+      const {d,mid}=pair(),w=cl(gesture.span*gesture.d/d,Math.min(duration(),64/sr),duration());
+      setNoiseView(gesture.anchor-mid*w,gesture.anchor+(1-mid)*w);return;
     }
     if(!gesture||gesture.pinch)return;
-    if(Math.abs(x-gesture.initial)>.005)gesture.moved=true;
-    if(gesture.moved){const dt=(gesture.x-x)*span;setNoiseView(lo+dt,hi+dt);}
-    gesture.x=x;
-  };
-  cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
-    if(ptr.delete(e.pointerId))resetGesture();
-  };
+    const dx=gesture.x-q.x;
+    if(Math.abs(dx)>.005)gesture.moved=true;
+    if(gesture.moved){const l=gesture.lo+dx*gesture.span;setNoiseView(l,l+gesture.span);}
+  }
+  function graphEnd(e){if(ptr.delete(e.pointerId))resetGesture();}
+  cv.onpointerdown=e=>graphDown(e,cv);
+  cv.onpointermove=graphMove;
+  cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=graphEnd;
   cv.onwheel=e=>{
-    e.preventDefault();const x=xAt(cv,e),[lo,hi]=noiseSpan(),span=hi-lo;
+    e.preventDefault();if(ptr.size||stripId!==null)return;
+    const x=cl(point(e).x,0,1),[lo,hi]=noiseSpan(),span=hi-lo;
     const anchor=lo+x*span,w=cl(span*Math.exp(e.deltaY*.0015),Math.min(duration(),64/sr),duration());
     setNoiseView(anchor-x*w,anchor+(1-x)*w);
   };
   function overviewMove(e){
-    const [lo,hi]=noiseSpan(),w=hi-lo,at=xAt(ov,e)*duration();
+    const r=ov.getBoundingClientRect(),[lo,hi]=noiseSpan(),w=hi-lo,at=cl((e.clientX-r.left)/r.width,0,1)*duration();
     setNoiseView(at-w/2,at+w/2);
   }
-  ov.onpointerdown=e=>{ov.setPointerCapture(e.pointerId);overviewMove(e);};
-  ov.onpointermove=e=>{if(ov.hasPointerCapture(e.pointerId))overviewMove(e);};
+  // The first contact owns the interaction. The strip only scrubs with one
+  // finger. If a graph pinch starts above it, a second contact on the strip
+  // can join that pinch without triggering a competing scrub or jump.
+  ov.onpointerdown=e=>{
+    e.preventDefault();
+    if(ptr.size){graphDown(e,ov);return;}
+    if(stripId!==null)return;
+    stripId=e.pointerId;ov.setPointerCapture(e.pointerId);overviewMove(e);
+  };
+  ov.onpointermove=e=>{
+    if(ptr.has(e.pointerId)){graphMove(e);return;}
+    if(e.pointerId===stripId){e.preventDefault();overviewMove(e);}
+  };
+  ov.onpointerup=ov.onpointercancel=ov.onlostpointercapture=e=>{
+    graphEnd(e);if(e.pointerId===stripId)stripId=null;
+  };
 }
 function requestNoise(kind){
   if(!src||noiseJob||noiseMode!=='select')return;

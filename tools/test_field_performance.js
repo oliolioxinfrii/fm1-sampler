@@ -52,10 +52,10 @@ const noisePolicy=extract('function fieldAccelerates(','function fieldInputAllow
 const noiseGestureCheck=new Function('assert',noiseNavigation+noisePolicy+`
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x)),sr=48000,N=1024,duration=()=>300,src=[{length:300*sr}];
 let p0=10,p1=10.65,a=.1,b=.9,pos=.2,cursor=.3,v0=.2,v1=.4,noiseView=null,noiseJob={id:3},noiseMessage='pending';
-const node=()=>({getBoundingClientRect:()=>({left:0,width:1000}),setPointerCapture(){},hasPointerCapture(){return true;}});
+const node=()=>({getBoundingClientRect:()=>({left:0,top:0,width:1000}),setPointerCapture(){},hasPointerCapture(){return true;}});
 const cv=node(),ov=node(),$=id=>id==='graph'?cv:ov;
 let draws=0,edits=0;function scheduleNoiseGraph(){draws++;}function syncParams(){edits++;}function refreshWindowState(){}function draw(){}
-const e=(pointerId,x)=>({pointerId,clientX:x,preventDefault(){}});
+const e=(pointerId,x,y=0)=>({pointerId,clientX:x,clientY:y,preventDefault(){}});
 const sameSelection=()=>{assert.equal(p0,10);assert.equal(p1,10.65);assert.equal(a,.1);assert.equal(b,.9);assert.equal(pos,.2);assert.equal(cursor,.3);assert.equal(v0,.2);assert.equal(v1,.4);assert.equal(noiseJob.id,3);assert.equal(noiseMessage,'pending');assert.equal(edits,0);};
 const width=()=>noiseSpan()[1]-noiseSpan()[0],near=(a,b)=>assert(Math.abs(a-b)<1e-8);
 bindNoiseGraph();const start=noiseSpan()[0],w=width();
@@ -64,8 +64,22 @@ cv.onpointerdown(e(2,500));cv.onpointermove(e(2,250));cv.onpointerup(e(2,250));n
 cv.onpointerdown(e(3,250));cv.onpointerdown(e(4,750));const anchor=noiseSpan()[0]+width()*.5;
 cv.onpointermove(e(3,0));cv.onpointermove(e(4,1000));near(width(),w*.5);near(noiseSpan()[0]+width()*.5,anchor);
 cv.onpointerup(e(4,1000));const afterPinch=noiseSpan()[0];cv.onpointermove(e(3,100));assert(noiseSpan()[0]<afterPinch);cv.onpointercancel(e(3,100));const stopped=noiseSpan()[0];cv.onpointermove(e(3,500));near(noiseSpan()[0],stopped);sameSelection();
-ov.onpointerdown(e(5,800));near((noiseSpan()[0]+noiseSpan()[1])/2,240);ov.onpointermove(e(5,1000));near(noiseSpan()[1],300);sameSelection();
+ov.onpointerdown(e(5,800));near((noiseSpan()[0]+noiseSpan()[1])/2,240);ov.onpointermove(e(5,1000));near(noiseSpan()[1],300);ov.onpointerup(e(5,1000));sameSelection();
 cv.onwheel({...e(6,500),deltaY:-300});assert(width()<w*.5);sameSelection();assert(draws>0);
+// Diagonal/vertical pinch, captured motion beyond the graph, and strip ownership.
+setNoiseView(100,110);cv.onpointerdown(e(7,500,10));cv.onpointerdown(e(8,500,60));
+cv.onpointermove(e(8,500,110));near(width(),5);near((noiseSpan()[0]+noiseSpan()[1])/2,105);
+cv.onpointermove(e(8,500,60));near(width(),10);cv.onpointerup(e(7,500,10));cv.onlostpointercapture(e(8,500,60));sameSelection();
+setNoiseView(100,110);cv.onpointerdown(e(9,250,40));ov.onpointerdown(e(10,750,40));near(noiseSpan()[0],100);
+ov.onpointermove(e(10,1250,40));near(width(),5);ov.onpointerup(e(10,1250,40));cv.onpointerup(e(9,250,40));sameSelection();
+ov.onpointerdown(e(11,400));near((noiseSpan()[0]+noiseSpan()[1])/2,120);
+const stripWidth=width();ov.onpointerdown(e(12,700));ov.onpointermove(e(12,900));cv.onpointerdown(e(13,200));cv.onpointermove(e(13,800));
+near((noiseSpan()[0]+noiseSpan()[1])/2,120);near(width(),stripWidth);
+ov.onpointermove(e(11,600));near((noiseSpan()[0]+noiseSpan()[1])/2,180);ov.onpointercancel(e(11,600));ov.onpointermove(e(11,100));near((noiseSpan()[0]+noiseSpan()[1])/2,180);sameSelection();
+// Reversing after hitting a clamped zoom boundary is based on the original gesture.
+setNoiseView(0,300);cv.onpointerdown(e(14,200));cv.onpointerdown(e(15,800));cv.onpointermove(e(15,500));near(width(),300);
+cv.onpointermove(e(15,800));near(width(),300);cv.onpointermove(e(15,1400));near(width(),150);
+cv.onpointerup(e(14,200));cv.onpointerup(e(15,1400));sameSelection();
 setNoiseView(10,10.01);assert.equal(noiseSurfaceStep(),1);const fine=noiseStride();
 setNoiseView(0,300);assert(noiseStride()>fine*100);assert(noiseSurfaceStep()>1);
 assert(fieldAccelerates('denoise',0,true)&&fieldAccelerates('denoise',1,true));assert(!fieldAccelerates('denoise',0,false)&&fieldAccelerates('denoise',1,false));
@@ -74,3 +88,6 @@ setNoiseBound('noiseStart',20);near(p0,p1-N/sr);assert(p0<p1);
 setNoiseBound('noiseEnd',500);near(p1,300);setNoiseBound('noiseStart',-1);near(p0,0);
 assert.equal(a,.1);assert.equal(b,.9);return true;`)(assert);
 assert(noiseGestureCheck);console.log('field noise navigation: pan, pinch, wheel, overview, boundary isolation and acceleration stride passed');
+
+// The graph is a .window, not a .popup: native touch handling needs a matching selector.
+assert(/<div id="popup" class="window"/.test(html));assert(/#popup\[data-process=denoise\] #graph\{touch-action:none/.test(html));console.log('field noise touch: matching touch-action selector, 2D pinch and strip isolation passed');
