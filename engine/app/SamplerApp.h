@@ -307,6 +307,8 @@ private:
     uint32_t saveNoticeUntil_=0,micSaveAt_=0;
     bool nativeFileSaving_=false;
     std::string saveNoticeLabel_,activeProject_,pendingProject_;
+    std::array<std::string,kTracks> pendingProjectSamples_{},pendingProjectGenerators_{};
+    void completeProjectSave(bool ok);
     std::array<std::string,kTracks> samplePaths_{};
     void beginSaveNotice(const std::string& label);
     void endSaveNotice(bool ok);

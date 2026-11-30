@@ -9,6 +9,8 @@ import android.view.Window;
 import android.widget.*;
 import android.text.InputType;
 import java.io.*;
+import java.text.DateFormat;
+import java.util.Date;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,6 +56,21 @@ final class FileManager {
         }
         return n.startsWith("sample_")&&n.endsWith(".wav")?n.substring(7,n.length()-4):n;
     }
+    private String displayTitle(File file){
+        String name=title(file);
+        if(projects){
+            int duplicates=0;for(File other:rows)if(title(other).equals(name))duplicates++;
+            if(duplicates>1){
+                // Timestamp is part of the immutable directory identity.
+                // Present it as a readable creation date, not a raw ID.
+                try{
+                    long created=Long.parseLong(file.getName().substring(8))/1000;
+                    name+="  ·  "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.MEDIUM).format(new Date(created));
+                }catch(NumberFormatException ex){name+="  ["+file.getName()+"]";}
+            }
+        }
+        return name;
+    }
     private File activeProject(){
         String path=Native.activeProject(backend.engine);if(path==null||path.isEmpty())return null;
         File f=new File(path);return f.isDirectory()?f:null;
@@ -92,12 +109,7 @@ final class FileManager {
         for(File file:rows){
             boolean on=file.getAbsolutePath().equals(selected);
             boolean current=active!=null&&file.equals(active);
-            String name=title(file);
-            if(projects){
-                int duplicates=0;for(File other:rows)if(title(other).equals(name))duplicates++;
-                if(duplicates>1)name+="  ["+file.getName().substring(8)+"]";
-            }
-            TextView row=label((current?"● ":"")+name,13,on?(Native.lightTheme(backend.engine)?Color.WHITE:0xff10101a):ink);
+            TextView row=label((current?"● ":"")+displayTitle(file),13,on?(Native.lightTheme(backend.engine)?Color.WHITE:0xff10101a):ink);
             row.setSingleLine(true);row.setEllipsize(android.text.TextUtils.TruncateAt.END);row.setBackgroundColor(on?blue:raised);
             row.setOnClickListener(x->{selected=file.getAbsolutePath();scrollY=scroll.getScrollY();render();});list.addView(row,new LinearLayout.LayoutParams(-1,dp(35)));
             View sep=new View(activity);sep.setBackgroundColor(outline);list.addView(sep,new LinearLayout.LayoutParams(-1,dp(1)));
@@ -114,11 +126,11 @@ final class FileManager {
         box.addView(actions);dialog.setContentView(box);
     }
     private void confirmOpen(File f){
-        new AlertDialog.Builder(activity).setTitle("Open project").setMessage("Replace the current session with \""+title(f)+"\"? Save any unsaved work first.")
+        new AlertDialog.Builder(activity).setTitle("Open project").setMessage("Replace the current session with \""+displayTitle(f)+"\"? Save any unsaved work first.")
             .setNegativeButton("Cancel",null).setPositiveButton("Open",(x,y)->operation(4,f,"",true)).show();
     }
     private void confirmDelete(File f){
-        new AlertDialog.Builder(activity).setTitle("Delete saved item").setMessage("Permanently delete \""+title(f)+"\"?")
+        new AlertDialog.Builder(activity).setTitle("Delete saved item").setMessage("Permanently delete \""+displayTitle(f)+"\"?")
             .setNegativeButton("Cancel",null).setPositiveButton("Delete",(x,y)->operation(2,f,"",false)).show();
     }
     interface Named {void run(String s);}
@@ -132,7 +144,7 @@ final class FileManager {
         e.requestFocus();
     }
     private void confirmOverwrite(File f){
-        new AlertDialog.Builder(activity).setTitle("Overwrite project").setMessage("Replace the saved contents of \""+title(f)+"\" with the current session?")
+        new AlertDialog.Builder(activity).setTitle("Overwrite project").setMessage("Replace the saved contents of \""+displayTitle(f)+"\" with the current session?")
             .setNegativeButton("Cancel",null).setPositiveButton("Overwrite",(x,y)->operation(5,f,"",true)).show();
     }
     private void saveAs(File active){
@@ -143,12 +155,16 @@ final class FileManager {
         File active=activeProject();
         if(active==null){saveAs(null);return;}
         if(prompt!=null&&prompt.isShowing())return;
+        final boolean[] newCopy={false};
         AlertDialog p=new AlertDialog.Builder(activity).setTitle("SAVE PROJECT")
             .setItems(new String[]{"Save \""+title(active)+"\"","Save as new project"},(x,which)->{
                 if(which==0)operation(5,active,"",true);
-                else {prompt=null;saveAs(active);}
+                else newCopy[0]=true;
             }).setNegativeButton("Cancel",null).create();
-        prompt=p;p.setOnDismissListener(x->{if(prompt==p)prompt=null;activity.hideSystemBars();});p.show();
+        prompt=p;p.setOnDismissListener(x->{
+            if(prompt==p)prompt=null;activity.hideSystemBars();
+            if(newCopy[0]&&!closed&&!busy&&!activity.examining)saveAs(active);
+        });p.show();
     }
     private void operation(int op,File f,String name,boolean dismiss){
         if(busy||closed||activity.examining)return;busy=true;

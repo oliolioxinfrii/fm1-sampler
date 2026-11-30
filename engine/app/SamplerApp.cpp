@@ -880,7 +880,7 @@ void SamplerApp::resetSurface() {
 }
 void SamplerApp::tick(uint32_t now) {
     nowMs_ = now;
-    if(nativeFileSaving_&&s_.fileSaveState()!=1){nativeFileSaving_=false;bool ok=s_.fileSaveState()==2;if(ok){if(!pendingProject_.empty())activeProject_=pendingProject_;refreshLibrary();}pendingProject_.clear();endSaveNotice(ok);}
+    if(nativeFileSaving_&&s_.fileSaveState()!=1){nativeFileSaving_=false;bool ok=s_.fileSaveState()==2;completeProjectSave(ok);if(ok)refreshLibrary();endSaveNotice(ok);}
     if (echoSaveAt_ && now >= echoSaveAt_) { echoSaveAt_ = 0; saveEcho(); }
     if((held_&(1u<<REC))&&!recLong_&&now-recAt_>=700){
         recLong_=true;

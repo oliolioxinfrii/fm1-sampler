@@ -129,7 +129,30 @@ bool SamplerApp::saveProject(const std::string& name,const std::string& director
     if(replace)for(const auto& q:sources)
         if(q.first.rfind(dir+"/",0)==0&&q.first!=dir+"/"+q.second)return false;
     if(!s_.saveProject(dir,name,o.str(),sources,replace))return false;
-    pendingProject_=dir;nativeFileSaving_=true;beginSaveNotice("PROJECT / "+name);return true;
+    pendingProject_=dir;
+    pendingProjectSamples_=samplePaths_;
+    for(int t=0;t<kTracks;++t)pendingProjectGenerators_[t]=genTracks_[t].path;
+    nativeFileSaving_=true;beginSaveNotice("PROJECT / "+name);return true;
+}
+void SamplerApp::completeProjectSave(bool ok){
+    if(pendingProject_.empty())return; // ordinary loop save, not a project
+    if(ok){
+        // A Save As must not keep live references to the old project's
+        // private copies. Keep USER/bundled paths and any subsequently
+        // changed tracks untouched; the newly saved copies are independent.
+        auto rebase=[&](std::string& current,const std::string& saved,const std::string& folder){
+            if(current.empty()||current!=saved)return;
+            const fs::path p(saved);
+            if(directProject(s_.dataDir(),p.parent_path().parent_path().string()))
+                current=(fs::path(pendingProject_)/folder/p.filename()).string();
+        };
+        for(int t=0;t<kTracks;++t){
+            rebase(samplePaths_[t],pendingProjectSamples_[t],"t"+std::to_string(t));
+            rebase(genTracks_[t].path,pendingProjectGenerators_[t],"g"+std::to_string(t));
+        }
+        activeProject_=pendingProject_;
+    }
+    pendingProject_.clear();pendingProjectSamples_={};pendingProjectGenerators_={};
 }
 bool SamplerApp::loadProject(const std::string& dir){
     if(!directProject(s_.dataDir(),dir)||nativeFileSaving_||recordingNow()||mic_||fieldMode_||st_.sampleState==2||outputRecordState()==1||outputRecordState()==2)return false;

@@ -74,6 +74,8 @@ int main(){
     ui.setSize(960,450,0,0);ui.frame(303);
     ui.touch(0,905,23,303);ui.touch(2,905,23,303);
     assert(app.takeFileAction()==1&&app.generativeDeck()&&!app.editor());
+    ui.frame(303);ui.touch(0,805,23,303);ui.touch(2,805,23,303);
+    assert(app.takeFileAction()==2&&app.generativeDeck()&&!app.editor());
     app.setEditor(true);ui.frame(304);
     // Original hub top bar: FILES is reachable with either deck active.
     ui.touch(0,365,22,304);ui.touch(2,365,22,304);
