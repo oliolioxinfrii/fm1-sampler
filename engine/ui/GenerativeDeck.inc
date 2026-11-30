@@ -79,7 +79,8 @@ void SamplerUI::generativeDeck(){
     if(app_.outputRecordState()==1)text(23,318,9,TRACE_RED,"REC MASTER / "+num("%.1f S",app_.outputRecordSeconds()),0,true);
     else if(app_.outputRecordState()==2)text(23,318,9,TRACE_AMBER,"SAVING RESAMPLE");
     else if(!app_.toast().empty())text(23,318,8,TRACE_AMBER,fit(app_.toast(),236,8));
-    header({282,12,664,23},"FIELD / TRAVERSAL",std::string(mapNames[kind])+" / SEED "+std::to_string(p.config.seed));
+    header({282,12,578,23},"FIELD / TRAVERSAL",std::string(mapNames[kind])+" / SEED "+std::to_string(p.config.seed));
+    button({864,12,82,23},"FILES",false,[this]{sheetOpen_=false;genSelector_=-1;app_.requestFileManager();},10,true,ACCENT);
     bevel({282,39,664,226},WELL,true);
     text(291,51,9,WELL_DIM,"GRADIENT FIELD / NORMALIZED");
     text(588,51,9,WELL_DIM,"APPLY",2);

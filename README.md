@@ -2,7 +2,7 @@
 
 An eight-track sampler, audio looper, generative instrument and field-recording workstation for Android, using the M-VAVE FM-1 as a USB-connected hardware control surface and audio interface. The phone performs the DSP and stores samples and projects; the FM-1 provides musical keys, seven encoders, dedicated function buttons and a 240 × 240 display.
 
-**Current experimental version:** Android 0.44-experimental.14. See [development documentation](docs/development.md) for build instructions, implementation notes and validation status.
+**Current experimental version:** Android 0.45-experimental.15. See [development documentation](docs/development.md) for build instructions, implementation notes and validation status.
 
 ## Guide
 
@@ -110,7 +110,7 @@ The library includes bundled samples and USER material imported from disk, captu
 
 The phone's FOLDER opens the file manager; LOAD imports audio; MIC captures a sample; PROJECT provides project actions; EDIT opens the original editor. Grain controls are under SAMPLE.
 
-SAVE PROJECT stores both decks' samples, track and generator settings, mixer/FX settings and recorded loops. Load restores a stopped session. Voices in flight, effect tails, active recording and an unsaved field workspace are not serialized. The file manager opens, renames and deletes USER WAVs and projects, with deletion confirmation and active-source protection. It does not modify bundled sounds. Projects are stored locally; compatibility across different devices is not guaranteed. Back up important audio separately.
+SAVE PROJECT stores both decks' samples, track and generator settings, mixer/FX settings and recorded loops. Load restores a stopped session. Voices in flight, effect tails, active recording and an unsaved field workspace are not serialized. The file manager opens, renames and deletes USER WAVs and projects. Use FILES from the Generative deck or original hub, or FOLDER from Tape. In the PROJECTS tab, SAVE PROJECT offers Save to the current project or Save As a new project. Select an existing project and choose OVERWRITE to replace it after confirmation. New project names must be unique; existing duplicate names remain available. Deletion requires confirmation and protects active sources. It does not modify bundled sounds. Projects are stored locally; compatibility across different devices is not guaranteed. Back up important audio separately.
 
 ## Field recorder
 

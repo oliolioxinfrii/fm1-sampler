@@ -70,6 +70,21 @@ bool directProject(const std::string& root,const std::string& path){
     if(root.empty()||p.parent_path()!=fs::path(root)||id.rfind("project_",0)!=0||id.size()<=8||id.find_first_not_of("0123456789",8)!=std::string::npos)return false;
     return fs::is_directory(p,ec)&&!fs::is_symlink(p,ec)&&fs::is_regular_file(p/"state.txt",ec)&&fs::is_regular_file(p/"loops.bin",ec);
 }
+// Names are display labels, but identity is always the exact project directory.
+std::string projectName(const std::string& path){
+    std::ifstream in(path+"/name.txt");std::string name;
+    if(std::getline(in,name)&&validName(name))return name;
+    return fs::path(path).filename().string();
+}
+bool projectNameExists(const std::string& root,const std::string& name,const std::string& except={}){
+    if(root.empty())return false;
+    std::error_code ec;
+    for(fs::directory_iterator it(root,ec),end;!ec&&it!=end;it.increment(ec)){
+        const auto path=it->path().string();
+        if(path!=except&&directProject(root,path)&&projectName(path)==name)return true;
+    }
+    return false;
+}
 }
 std::string SamplerApp::sampleLabel(int t)const{
     if(t<0||t>=kTracks||!hasSample(t))return "";
@@ -85,9 +100,11 @@ void SamplerApp::endSaveNotice(bool ok){
     saveNotice_=ok?2:3;saveNoticeUntil_=nowMs_+1500;
     say(ok?"SAVED":"SAVE FAILED");
 }
-bool SamplerApp::saveProject(const std::string& name){
+bool SamplerApp::saveProject(const std::string& name,const std::string& directory){
     if(!validName(name)||s_.dataDir().empty()||nativeFileSaving_||saveNoticeState()!=0||recordingNow()||mic_||fieldMode_||
        outputRecordState()==1||outputRecordState()==2||st_.sampleState==2)return false;
+    const bool replace=!directory.empty();
+    if(replace?!directProject(s_.dataDir(),directory):projectNameExists(s_.dataDir(),name))return false;
     std::ostringstream o;o<<std::setprecision(std::numeric_limits<float>::max_digits10)<<"FM1PROJECT 1\n";
     ProjectWrite w{o};
     w(track_,int(page_),int(genDeck_),int(editor_),int(fieldHubSelected_),scale_.scale,scale_.root,scale_.octave,scale_.mode,loopSrc_,micThr_,
@@ -107,9 +124,12 @@ bool SamplerApp::saveProject(const std::string& name){
         generatorFields(w,genTracks_[t]);
     }
     const auto id=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    const std::string dir=s_.dataDir()+"/project_"+std::to_string(id);
-    if(!s_.saveProject(dir,name,o.str(),sources))return false;
-    nativeFileSaving_=true;beginSaveNotice("PROJECT / "+name);return true;
+    const std::string dir=replace?directory:s_.dataDir()+"/project_"+std::to_string(id);
+    // Embedded source paths must still refer to the same file after a replacement.
+    if(replace)for(const auto& q:sources)
+        if(q.first.rfind(dir+"/",0)==0&&q.first!=dir+"/"+q.second)return false;
+    if(!s_.saveProject(dir,name,o.str(),sources,replace))return false;
+    pendingProject_=dir;nativeFileSaving_=true;beginSaveNotice("PROJECT / "+name);return true;
 }
 bool SamplerApp::loadProject(const std::string& dir){
     if(!directProject(s_.dataDir(),dir)||nativeFileSaving_||recordingNow()||mic_||fieldMode_||st_.sampleState==2||outputRecordState()==1||outputRecordState()==2)return false;
@@ -159,13 +179,20 @@ bool SamplerApp::loadProject(const std::string& dir){
     refreshLibrary();if(!pageAvailable(page_))page_=P_HOME;
     if(ts_[track_].entry>=0)libCursor_=ts_[track_].entry;
     pending_.clear();pendingBytes_=0;needClear_=fwDirty_=true;lastLed_=~0ull;genDrawTrack_=-1;lastHeroLayout_=-1;
-    say("PROJECT OPENED");return true;
+    activeProject_=dir;say("PROJECT OPENED");return true;
 }
 // File-manager commands: paths are restricted to listed user assets/projects.
 // Never modify bundled samples, arbitrary paths, or active project source directories.
 std::string SamplerApp::manageFile(int op,const std::string& path,const std::string& name){
     if(nativeFileSaving_||recordingNow()||mic_||fieldMode_||outputRecordState()==1||outputRecordState()==2)return "STOP RECORDING OR SAVING FIRST";
-    if(op==3)return saveProject(name)?"":"COULD NOT SAVE PROJECT";
+    if(op==3){
+        if(projectNameExists(s_.dataDir(),name))return "PROJECT NAME ALREADY EXISTS - SELECT IT TO OVERWRITE";
+        return saveProject(name)?"":"COULD NOT SAVE PROJECT";
+    }
+    if(op==5){
+        if(!directProject(s_.dataDir(),path))return "PROJECT NOT FOUND";
+        return saveProject(projectName(path),path)?"":"COULD NOT OVERWRITE PROJECT";
+    }
     if(op==4)return loadProject(path)?"":"COULD NOT OPEN PROJECT";
     std::error_code ec;
     const bool project=directProject(s_.dataDir(),path);
@@ -180,11 +207,12 @@ std::string SamplerApp::manageFile(int op,const std::string& path,const std::str
     if(st_.sampleState==2)return "WAIT FOR SAMPLE LOAD";
     for(int t=0;t<kTracks;++t)if(s_.generatorLoadState(t)==1)return "WAIT FOR SAMPLE LOAD";
     if(op==1&&!validName(name))return "INVALID NAME";
+    if(op==1&&project&&name!=projectName(path)&&projectNameExists(s_.dataDir(),name,path))return "PROJECT NAME ALREADY EXISTS";
     auto used=[&](const std::string& p){return project?p.rfind(path+"/",0)==0:p==path;};
     bool active=false;for(int t=0;t<kTracks;++t)active|=used(samplePaths_[t])||used(genTracks_[t].path);
     if(op==2&&active)return "FILE IN USE — SELECT ANOTHER SOURCE FIRST";
     try{
-        if(op==2){if(project)fs::remove_all(path);else if(!fs::remove(path))return "DELETE FAILED";}
+        if(op==2){if(project){fs::remove_all(path);if(activeProject_==path)activeProject_.clear();}else if(!fs::remove(path))return "DELETE FAILED";}
         else if(project){
             auto tmp=path+"/name.tmp";std::ofstream out(tmp);out<<name;out.close();if(!out)return "RENAME FAILED";fs::rename(tmp,path+"/name.txt");
         }else{

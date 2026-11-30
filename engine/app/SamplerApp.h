@@ -140,7 +140,8 @@ public:
     void requestProjectSave() { fileAction_=2; }
     int takeFileAction(){int a=fileAction_;fileAction_=0;return a;}
     std::string manageFile(int op,const std::string& path,const std::string& name);
-    bool saveProject(const std::string& name);
+    bool saveProject(const std::string& name,const std::string& directory={});
+    const std::string& activeProject() const { return activeProject_; }
     bool loadProject(const std::string& directory);
     int saveNoticeState() const { return saveNotice_==1||nowMs_<saveNoticeUntil_?saveNotice_:0; }
     const std::string& saveNoticeLabel()const{return saveNoticeLabel_;}
@@ -305,7 +306,7 @@ private:
     int fileAction_=0,saveNotice_=0;
     uint32_t saveNoticeUntil_=0,micSaveAt_=0;
     bool nativeFileSaving_=false;
-    std::string saveNoticeLabel_;
+    std::string saveNoticeLabel_,activeProject_,pendingProject_;
     std::array<std::string,kTracks> samplePaths_{};
     void beginSaveNotice(const std::string& label);
     void endSaveNotice(bool ok);

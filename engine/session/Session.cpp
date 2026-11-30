@@ -24,6 +24,11 @@
 #include <stdexcept>
 #include <mutex>
 #include <thread>
+#if defined(__linux__)
+#include <fcntl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 namespace {
 constexpr int kBlock = 256;
@@ -1036,9 +1041,9 @@ bool readLoops(const std::string& file,int sr,ProjectLoops& l){
 }
 }
 int Session::fileSaveState()const{return d->fileSave.load();}
-bool Session::saveProject(const std::string& directory,const std::string& name,const std::string& manifest,const std::vector<std::pair<std::string,std::string>>& sources){
+bool Session::saveProject(const std::string& directory,const std::string& name,const std::string& manifest,const std::vector<std::pair<std::string,std::string>>& sources,bool replace){
     if(directory.empty()||d->fileSave.exchange(1)==1)return false;
-    d->post([this,directory,name,manifest,sources]{
+    d->post([this,directory,name,manifest,sources,replace]{
         if(d->freeRec||d->freeArmed||std::any_of(d->tracks.begin(),d->tracks.end(),[](const auto& t){return t->clipRec;})){d->fileSave=3;return;}
         auto l=std::make_shared<ProjectLoops>();l->rate=d->sr;l->frames=d->loopSamples;l->bars=d->loopBars;l->tempoRate=d->tempoRate;
         l->bpm=d->bpm;l->speed=d->tapeSpeed.load();l->master=d->masterVol;l->stretch=d->tempoStretch?1:0;
@@ -1046,18 +1051,37 @@ bool Session::saveProject(const std::string& directory,const std::string& name,c
         // Disk writes/copying source files never run in the audio callback.
         try{for(int t=0;t<kTracks;++t)if(d->tracks[t]->clipHas)l->clips[t]=d->tracks[t]->clip;}
         catch(...){d->fileSave=3;return;}
-        d->job([this,directory,name,manifest,sources,l]{
-            namespace fs=std::filesystem;const auto tmp=directory+".tmp";std::error_code ec;
-            bool ok=false;
+        d->job([this,directory,name,manifest,sources,l,replace]{
+            namespace fs=std::filesystem;
+            const auto nonce=std::chrono::steady_clock::now().time_since_epoch().count();
+            const auto tmp=directory+".tmp."+std::to_string(nonce);std::error_code ec;
+            bool ok=false,created=false;
             try{
-                if(fs::exists(directory)||fs::exists(tmp))throw std::runtime_error("project exists");
-                fs::create_directories(tmp);
+                if(replace){
+                    if(!fs::is_directory(directory)||fs::is_symlink(directory)||
+                       !fs::is_regular_file(directory+"/state.txt")||!fs::is_regular_file(directory+"/loops.bin"))
+                        throw std::runtime_error("project missing");
+                }else if(fs::exists(directory))throw std::runtime_error("project exists");
+                if(!fs::create_directory(tmp))throw std::runtime_error("staging exists");
+                created=true;
                 for(auto& q:sources){fs::path dst=fs::path(tmp)/q.second;fs::create_directories(dst.parent_path());fs::copy_file(q.first,dst);}
                 std::ofstream meta(tmp+"/state.txt");meta<<manifest;meta.close();
                 std::ofstream title(tmp+"/name.txt");title<<name;title.close();
                 if(!meta||!title||!writeLoops(tmp+"/loops.bin",*l))throw std::runtime_error("write failed");
-                fs::rename(tmp,directory);ok=true;
-            }catch(...){fs::remove_all(tmp,ec);}
+                if(replace){
+                    // Exchange two complete directories atomically. Source files
+                    // inside the old project have already been copied to staging.
+                    // Fail closed on unsupported filesystems.
+#if defined(__linux__) && defined(SYS_renameat2)
+                    constexpr unsigned exchange=2; // RENAME_EXCHANGE
+                    if(::syscall(SYS_renameat2,AT_FDCWD,tmp.c_str(),AT_FDCWD,directory.c_str(),exchange)!=0)
+                        throw std::runtime_error("project exchange failed");
+                    ok=true;fs::remove_all(tmp,ec);
+#else
+                    throw std::runtime_error("atomic project exchange unavailable");
+#endif
+                }else{fs::rename(tmp,directory);ok=true;}
+            }catch(...){if(created)fs::remove_all(tmp,ec);}
             d->fileSave=ok?2:3;
         });
     });return true;

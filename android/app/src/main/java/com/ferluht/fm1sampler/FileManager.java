@@ -54,6 +54,10 @@ final class FileManager {
         }
         return n.startsWith("sample_")&&n.endsWith(".wav")?n.substring(7,n.length()-4):n;
     }
+    private File activeProject(){
+        String path=Native.activeProject(backend.engine);if(path==null||path.isEmpty())return null;
+        File f=new File(path);return f.isDirectory()?f:null;
+    }
     private File pick(){for(File f:rows)if(f.getAbsolutePath().equals(selected))return f;return null;}
     private void list(){
         rows.clear();File[] all=activity.getFilesDir().listFiles();
@@ -84,9 +88,16 @@ final class FileManager {
         addKey(tabs,key("CLOSE",ink,()->dialog.dismiss()));box.addView(tabs);
         ScrollView scroll=new ScrollView(activity);scroll.setBackground(panel(raised));LinearLayout list=vertical();
         if(rows.isEmpty())list.addView(label(projects?"NO SAVED PROJECTS":"NO USER SAMPLES",12,dim));
+        File active=projects?activeProject():null;
         for(File file:rows){
             boolean on=file.getAbsolutePath().equals(selected);
-            TextView row=label(title(file),13,on?(Native.lightTheme(backend.engine)?Color.WHITE:0xff10101a):ink);
+            boolean current=active!=null&&file.equals(active);
+            String name=title(file);
+            if(projects){
+                int duplicates=0;for(File other:rows)if(title(other).equals(name))duplicates++;
+                if(duplicates>1)name+="  ["+file.getName().substring(8)+"]";
+            }
+            TextView row=label((current?"● ":"")+name,13,on?(Native.lightTheme(backend.engine)?Color.WHITE:0xff10101a):ink);
             row.setSingleLine(true);row.setEllipsize(android.text.TextUtils.TruncateAt.END);row.setBackgroundColor(on?blue:raised);
             row.setOnClickListener(x->{selected=file.getAbsolutePath();scrollY=scroll.getScrollY();render();});list.addView(row,new LinearLayout.LayoutParams(-1,dp(35)));
             View sep=new View(activity);sep.setBackgroundColor(outline);list.addView(sep,new LinearLayout.LayoutParams(-1,dp(1)));
@@ -98,6 +109,7 @@ final class FileManager {
         Button delete=key("DELETE",red,()->{File f=pick();if(f!=null)confirmDelete(f);});
         open.setEnabled(pick()!=null);rename.setEnabled(pick()!=null);delete.setEnabled(pick()!=null);
         addKey(actions,open);addKey(actions,rename);addKey(actions,delete);
+        if(projects){Button overwrite=key("OVERWRITE",red,()->{File f=pick();if(f!=null)confirmOverwrite(f);});overwrite.setEnabled(pick()!=null);addKey(actions,overwrite);}
         addKey(actions,key(projects?"SAVE PROJECT":"IMPORT",blue,()->{if(projects)saveProject();else{dialog.dismiss();activity.pickFile();}}));
         box.addView(actions);dialog.setContentView(box);
     }
@@ -119,7 +131,25 @@ final class FileManager {
         if(p.getWindow()!=null)p.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         e.requestFocus();
     }
-    void saveProject(){if(!closed&&!busy&&!activity.examining)namePrompt("SAVE PROJECT","Untitled project",s->operation(3,null,s,true));}
+    private void confirmOverwrite(File f){
+        new AlertDialog.Builder(activity).setTitle("Overwrite project").setMessage("Replace the saved contents of \""+title(f)+"\" with the current session?")
+            .setNegativeButton("Cancel",null).setPositiveButton("Overwrite",(x,y)->operation(5,f,"",true)).show();
+    }
+    private void saveAs(File active){
+        namePrompt("SAVE AS",active==null?"Untitled project":title(active)+" copy",s->operation(3,null,s,true));
+    }
+    void saveProject(){
+        if(closed||busy||activity.examining)return;
+        File active=activeProject();
+        if(active==null){saveAs(null);return;}
+        if(prompt!=null&&prompt.isShowing())return;
+        AlertDialog p=new AlertDialog.Builder(activity).setTitle("SAVE PROJECT")
+            .setItems(new String[]{"Save \""+title(active)+"\"","Save as new project"},(x,which)->{
+                if(which==0)operation(5,active,"",true);
+                else {prompt=null;saveAs(active);}
+            }).setNegativeButton("Cancel",null).create();
+        prompt=p;p.setOnDismissListener(x->{if(prompt==p)prompt=null;activity.hideSystemBars();});p.show();
+    }
     private void operation(int op,File f,String name,boolean dismiss){
         if(busy||closed||activity.examining)return;busy=true;
         if(dismiss&&dialog!=null)dialog.dismiss();

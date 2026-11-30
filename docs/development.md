@@ -2,7 +2,7 @@
 
 [Main README](../README.md) · [Field recorder](field-recording.md) · [Surface v2 firmware and development history](surface-v2.md) · [Legacy protocol](../PROTOCOL.md)
 
-Current Android development: **0.44-experimental.14 (version code 96)** on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The main branch remains the 0.40 baseline. Native SAMPLER is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
+Current Android development: **0.45-experimental.15 (version code 97)** on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The main branch remains the 0.40 baseline. Native SAMPLER is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
 
 ## Architecture and displays
 
@@ -126,6 +126,10 @@ Use the host simulator for firmware layout/communication regressions. Host tests
 | `surface-firmware/` | Current native FM-1 surface |
 | `shared/surface_v2.h` | Shared semantic protocol definitions |
 | `firmware/` | Legacy M-VAVE-derived firmware and workbench |
+
+## 0.45-experimental.15 — project save and file navigation
+
+Track the active project by directory identity after successful load or asynchronous save; do not infer identity from its display name. Save replaces the active directory, Save As requires a new name, and explicit OVERWRITE targets a selected saved project. Existing duplicate names are preserved and disambiguated in the list. The writer stages the manifest, loop snapshot and embedded sources before exchanging the complete directories with Linux/Android renameat2 RENAME_EXCHANGE; if exchange is unsupported or staging fails, retain the previous snapshot and report failure. The project format remains version 1. Add FILES to both the original hub and Generative deck; remove the redundant OPEN THE EDITOR row from Tape's project menu, retaining the editor shortcut. APK only. Run `make "$PWD/build/test_project_save" "$PWD/build/test_study_layout"` from engine, then both executables, plus the existing regression suite. Device validation of overwrite on Android storage and dialog/layout behavior is pending.
 
 ## Validation status
 

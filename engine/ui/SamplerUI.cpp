@@ -479,7 +479,10 @@ void SamplerUI::topBar(Rect r) {
     button({x, 6, 56, r.h - 12}, app_.generativeDeck()?"PINS":"CLEAR", false, [this] { app_.loopClear(); }, 11, true, RED);
     x += 62;
     button({x, 6, 56, r.h - 12}, "DECK", false, [this] { app_.setEditor(false); }, 11);
-    x += 70;
+    x += 62;
+    Rect files{x,6,72,r.h-12};bevel(files,SURFACE);icon(6,x+15,cy,ACCENT);
+    text(x+30,cy,10,ACCENT,"FILES",0,true);tap(files,[this]{sheetOpen_=projectOpen_=false;app_.requestFileManager();});
+    x += 80;
     text(x, cy - 6, 12, st_.freeRecording || recOn || armed ? RED : AMBER, app_.loopText(), 0, true);
     text(x, cy + 11, 9.5f, DIM, app_.generativeDeck()?std::string("SOURCE: MASTER OUTPUT"):std::string("LOOP SOURCE: ") + (app_.knobs(SamplerApp::P_SAVE)[1].value), 0, false);
     tap({x - 4, 0, 200, r.h}, [this] { auto k = app_.knobs(SamplerApp::P_SAVE); if(k[1].step)k[1].step(k[1].norm > 0.5f ? -1 : 1); });
@@ -1925,7 +1928,6 @@ void SamplerUI::projectSheet() {
     row(armed ? "TAP AGAIN: CLEAR ALL LOOPS" : "CLEAR ALL LOOPS", "the looper is clean again, loop length is free", any, armed, [this, armed] {
         if (armed) { app_.loopClear(); clearArmed_ = 0; } else clearArmed_ = now_ + 3000;
     });
-    row("OPEN THE EDITOR", "the older sample / page editor", true, false, [this] { app_.setEditor(true); projectOpen_ = false; });
     row("FIELD RECORDING", "examine, restore and extract one recording", true, false, [this] { app_.setFieldMode(true); projectOpen_ = false; });
     row(std::string("LOOP SOURCE: ") + app_.knobs(SamplerApp::P_SAVE)[1].value, "what a take records: the track's sound or the microphone", true, false,
         [this] { auto k = app_.knobs(SamplerApp::P_SAVE); k[1].step(k[1].norm > 0.5f ? -1 : 1); });

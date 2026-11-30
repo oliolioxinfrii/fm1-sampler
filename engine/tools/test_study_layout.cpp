@@ -70,5 +70,19 @@ int main(){
     }
     ui.setLeftCutout(0,0,0,0);ui.frame(302);
     for(const auto& op:ui.ops())if(op.type==UiOp::TEXT&&op.text=="FIELD / PITCH")assert(close(op.f[0],28));
-    puts("wide study layout and localized cutout avoidance OK");
+    // Generative header: FILES must not switch the current deck.
+    ui.setSize(960,450,0,0);ui.frame(303);
+    ui.touch(0,905,23,303);ui.touch(2,905,23,303);
+    assert(app.takeFileAction()==1&&app.generativeDeck()&&!app.editor());
+    app.setEditor(true);ui.frame(304);
+    // Original hub top bar: FILES is reachable with either deck active.
+    ui.touch(0,365,22,304);ui.touch(2,365,22,304);
+    assert(app.takeFileAction()==1&&app.generativeDeck()&&app.editor());
+    app.setGenerativeDeck(false);app.setEditor(false);ui.openProject(true);ui.frame(305);
+    bool save=false;
+    for(const auto& op:ui.ops())if(op.type==UiOp::TEXT){
+        assert(op.text!="OPEN THE EDITOR");save|=op.text=="SAVE PROJECT";
+    }
+    assert(save);
+    puts("wide study layout, localized cutout avoidance and project navigation OK");
 }

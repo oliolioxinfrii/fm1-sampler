@@ -207,6 +207,10 @@ FN(void, fieldFeedback)(JNIEnv* env,jclass,jlong h,jstring str,jint leds,jstring
 }
 FN(void, refreshLibrary)(JNIEnv*,jclass,jlong h){auto& e=*E(h);std::lock_guard<std::mutex> l(e.surfaceMtx);e.app->refreshLibrary();}
 FN(jint, fileAction)(JNIEnv*,jclass,jlong h){auto& e=*E(h);std::lock_guard<std::mutex> l(e.surfaceMtx);return e.app->takeFileAction();}
+FN(jstring, activeProject)(JNIEnv* env,jclass,jlong h){
+    auto& e=*E(h);std::lock_guard<std::mutex> l(e.surfaceMtx);
+    return env->NewStringUTF(e.app->activeProject().c_str());
+}
 FN(jstring, manageFile)(JNIEnv* env,jclass,jlong h,jint op,jstring path,jstring name){
     auto asString=[&](jstring s){if(!s)return std::string();const char* p=env->GetStringUTFChars(s,nullptr);if(!p)return std::string();std::string out(p);env->ReleaseStringUTFChars(s,p);return out;};
     auto p=asString(path),n=asString(name);auto& e=*E(h);std::string result;
