@@ -2,7 +2,7 @@
 
 An eight-track sampler, audio looper, generative instrument and field-recording workstation for Android, using the M-VAVE FM-1 as a USB-connected hardware control surface and audio interface. The phone performs the DSP and stores samples and projects; the FM-1 provides musical keys, seven encoders, dedicated function buttons and a 240 × 240 display.
 
-**Current experimental version:** Android 0.45-experimental.15. See [development documentation](docs/development.md) for build instructions, implementation notes and validation status.
+**Current version:** Android 0.45. See [development documentation](docs/development.md) for build instructions, implementation notes and validation status.
 
 ## Guide
 
@@ -20,7 +20,7 @@ The screenshots in [shots/](shots/) show an older version (0.37).
 
 ## Getting started
 
-1. Build or obtain the current 0.44 experimental APK and compatible SAMPLER surface v2 firmware package (see below). Do not assume an older release APK supports the native surface.
+1. Build or obtain the current 0.45 APK and compatible SAMPLER surface v2 firmware package (see below). Do not assume an older release APK supports the native surface.
 2. Install the firmware using a compatible updater, then install the APK. If already running SAMPLER surface v2, most application-only updates do not require another flash.
 3. Connect the phone as USB host to the FM-1 with a data-capable cable. Grant the Android USB/MIDI permission when requested. Grant microphone permission when using recording.
 4. Open the application, verify audio routing and confirm that the hardware display follows the phone. If it does not, check the USB link and version pairing before reinstalling.
@@ -130,7 +130,7 @@ Use AUTO to propose a noise interval, then inspect it before pressing LEARN. Aft
 
 The current app is designed for the native SAMPLER surface v2 firmware. Older sampler workbench firmware is supported through a legacy fallback; do not assume older APKs are compatible with the native surface.
 
-Use the [repository releases](../../releases) for published packages, or [build from source](docs/development.md#build-and-test) for the current experimental version. The FM-1 appears as **SAMPLER FM-1** when connected over USB. The phone must remain connected to produce sound and edit projects; this is not a standalone sampler.
+Use the [repository releases](../../releases) for published packages, or [build from source](docs/development.md#build-and-test) for the current version. The FM-1 appears as **SAMPLER FM-1** when connected over USB. The phone must remain connected to produce sound and edit projects; this is not a standalone sampler.
 
 Before first installation or switching firmware families, follow the [installation and recovery instructions](docs/surface-v2.md#installer-discovery). Keep a verified recovery firmware package. Do not write raw flash dumps as firmware packages. For an already compatible device, use Slipway or the platform's supported local-file installer. Application-only updates generally do not require flashing again.
 
@@ -140,6 +140,6 @@ See [development documentation](docs/development.md) for Android and firmware bu
 
 ## Status and limitations
 
-This is experimental software, not a qualified public release. The field workspace is not saved with projects; export material before replacing it or closing the app. Long recordings, detailed spectrograms and audio export can take time. USB audio and microphone routing depend on Android configuration. See [development status](docs/development.md#validation-status) for the latest testing information.
+Version 0.45 is the current main-branch development baseline, not a qualified public release. The field workspace is not saved with projects; export material before replacing it or closing the app. Long recordings, detailed spectrograms and audio export can take time. USB audio and microphone routing depend on Android configuration. See [development status](docs/development.md#validation-status) for the latest testing information.
 
-The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for the current experimental APK.
+The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for the current APK.

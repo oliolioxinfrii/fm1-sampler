@@ -1,4 +1,4 @@
-# Surface v2 — native SAMPLER firmware (0.41 experimental)
+# Surface v2 — native SAMPLER firmware
 
 [← FM-1 Sampler](../README.md) · [Field recorder](field-recording.md)
 
@@ -22,7 +22,7 @@ cd ..
 bash tools/build_surface.sh
 ```
 
-The build wrapper pins fm1-base, including its submodules, to f4bd9c5798f7e398f7a93e0d891f7d878121f1de. See that revision's README for platform dependencies. FM1_BASE_DIR can designate an alternate clean checkout. The firmware package is expected at surface-firmware/build/sampler.fwsc. The local experimental identity prefix FM-1_941 is not an allocated public identity; do not submit it to the public catalogue before coordination. Use the platform's standard local-file updater, not a raw flash write. Back up the existing firmware and restore stock through the existing updater before switching firmware families. Build Android 0.41 before switching: older APKs do not understand the semantic surface.
+The build wrapper pins fm1-base, including its submodules, to f4bd9c5798f7e398f7a93e0d891f7d878121f1de. See that revision's README for platform dependencies. FM1_BASE_DIR can designate an alternate clean checkout. The firmware package is expected at surface-firmware/build/sampler.fwsc. The local experimental identity prefix FM-1_941 is not an allocated public identity; do not submit it to the public catalogue before coordination. Use the platform's standard local-file updater, not a raw flash write. Back up the existing firmware and restore stock through the existing updater before switching firmware families. Build the current Android app before switching: APKs older than 0.41 do not understand the semantic surface.
 
 ## Protocol
 
@@ -74,6 +74,6 @@ Fix custom RGB565 raster output: the platform canvas is stored byte-swapped for 
 
 Use confirmed formatted text for every knob value, including during pending encoder edits; local prediction remains for plots and bars. The arpeggiator preview uses the DSP's continuous UP, DOWN, UPDOWN and CONVERGE index traversal and a deterministic illustrative RANDOM sequence. Three reference pitches per octave, event count from rate, all occurrences of the lowest pitch of the complete octave-dependent sequence blue, all occurrences of its highest pitch violet, all other pitches neutral; no recoloring when the visible excerpt omits either endpoint. This is a schematic rather than a display of live held MIDI notes. Regression tests cover pending text and pattern ordering/color assignments. Firmware-only change.
 
-## Current application integration (0.41-experimental.10)
+## Application integration (0.41-experimental.10)
 
-The field recorder uses the semantic surface for its empty state, reduced spectral map, process graphs and contextual controls. The APK selects acceleration flags for continuous sample controls, filter cutoffs, compressor controls, fades and denoise sensitivity. The existing firmware implements acceleration and endpoint limiting; these APK changes do not require a new firmware package. Current field usage and DSP details are in [field-recording.md](field-recording.md). Physical USB control and native displays have been exercised during development; latest APK-specific modal behavior and individual builds still require device verification.
+The field recorder uses the semantic surface for its empty state, reduced spectral map, process graphs and contextual controls. The APK selects acceleration flags for continuous sample controls, filter cutoffs, compressor controls, fades and denoise sensitivity. The existing firmware implements acceleration and endpoint limiting; these APK changes do not require a new firmware package. Current field usage and DSP details are in [field-recording.md](field-recording.md). Physical USB control and native displays have been exercised during development. See [development status](development.md#validation-status) for current APK validation.

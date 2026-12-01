@@ -2,7 +2,7 @@
 
 [Main README](../README.md) · [Field recorder](field-recording.md) · [Surface v2 firmware and development history](surface-v2.md) · [Legacy protocol](../PROTOCOL.md)
 
-Current Android development: **0.45-experimental.15 (version code 97)** on [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). The main branch remains the 0.40 baseline. Native SAMPLER is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
+Current Android baseline: **0.45 (version code 98)** on `main`, promoted from [feature/felucca-surface](https://github.com/oliolioxinfrii/fm1-sampler/tree/feature/felucca-surface). Native SAMPLER is built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
 
 ## Architecture and displays
 
@@ -36,7 +36,7 @@ There are two distinct firmware families:
 
 Current development targets native SAMPLER. The USB product is **SAMPLER FM-1**; its provisional identity prefix is `FM-1_941`. It advertises USB audio input and output and companion communication; BLE and Wi-Fi are disabled. It is not a standalone sampler. The phone must be connected to produce sound and edit project state.
 
-Use the [repository releases](../../../releases) for published artifacts where available. For experimental builds use the source/build steps below rather than assuming a release attachment is current. Keep a verified stock/recovery firmware and an independently verified known-good package. A data backup is not necessarily a bootable firmware image.
+Use the [repository releases](../../../releases) for published artifacts where available. For current development builds use the source/build steps below rather than assuming a release attachment is current. Keep a verified stock/recovery firmware and an independently verified known-good package. A data backup is not necessarily a bootable firmware image.
 
 **First installation / switching firmware families:** see [Surface v2 installation and recovery notes](surface-v2.md#installer-discovery). Verify device identity before writing. If the original firmware does not respond to the standard updater, restore verified stock using the legacy workbench before moving to SAMPLER. Do not write raw flash dumps as `.fwsc` packages. Do not assume USB detection alone establishes OTA compatibility.
 
@@ -105,11 +105,13 @@ The device package is `surface-firmware/build/sampler.fwsc`. The firmware identi
 ```sh
 cd engine
 make -j"$(nproc)" "$PWD/build/test_app" "$PWD/build/test_study_layout" \
-    "$PWD/build/test_surface_v2" "$PWD/build/test_field_controls"
+    "$PWD/build/test_surface_v2" "$PWD/build/test_field_controls" \
+    "$PWD/build/test_project_save"
 ./build/test_app
 ./build/test_study_layout
 ./build/test_surface_v2
 ./build/test_field_controls
+./build/test_project_save
 ```
 
 Use the host simulator for firmware layout/communication regressions. Host tests do not establish real USB, audio or display behavior. For Android diagnostics: `adb logcat -s fm1sampler:I FM1Field:D` (or `adb.exe` on WSL). The [field guide](field-recording.md#performance-and-diagnostics) describes timing reports.
@@ -129,11 +131,15 @@ Use the host simulator for firmware layout/communication regressions. Host tests
 
 ## 0.45-experimental.15 — project save and file navigation
 
-Track the active project by directory identity after successful load or asynchronous save; do not infer identity from its display name. Save replaces the active directory, Save As requires a new name, and explicit OVERWRITE targets a selected saved project. Existing duplicate names are preserved and disambiguated in the list by creation time; successful Save As rebases unchanged project-private source references to the new snapshot. The writer stages the manifest, loop snapshot and embedded sources before exchanging the complete directories with Linux/Android renameat2 RENAME_EXCHANGE; if exchange is unsupported or staging fails, retain the previous snapshot and report failure. The project format remains version 1. Add FILES to both the original hub and Generative deck, plus direct SAVE PROJECT on Generative; remove the redundant OPEN THE EDITOR row from Tape's project menu, retaining the editor shortcut. APK only. Run `make "$PWD/build/test_project_save" "$PWD/build/test_study_layout"` from engine, then both executables, plus the existing regression suite. Device validation of overwrite on Android storage and dialog/layout behavior is pending.
+Track the active project by directory identity after successful load or asynchronous save; do not infer identity from its display name. Save replaces the active directory, Save As requires a new name, and explicit OVERWRITE targets a selected saved project. Existing duplicate names are preserved and disambiguated in the list by creation time; successful Save As rebases unchanged project-private source references to the new snapshot. The writer stages the manifest, loop snapshot and embedded sources before exchanging the complete directories with Linux/Android renameat2 RENAME_EXCHANGE; if exchange is unsupported or staging fails, retain the previous snapshot and report failure. The project format remains version 1. Add FILES to both the original hub and Generative deck, plus direct SAVE PROJECT on Generative; remove the redundant OPEN THE EDITOR row from Tape's project menu, retaining the editor shortcut. APK only. Run `make "$PWD/build/test_project_save" "$PWD/build/test_study_layout"` from engine, then both executables, plus the existing regression suite. The host tests passed on the developer's WSL checkout at a92a47c; see validation status below.
+
+## 0.45 — main-branch promotion (2026-12-01)
+
+Promote the native SAMPLER surface v2 integration, field recorder restoration/navigation refinements and project management changes from the 0.45-experimental.15 development baseline to main. Remove only the debug version-name suffix and increment Android version code from 97 to 98; retain the existing debug application ID `com.ferluht.fm1sampler.experimental`, project format, firmware protocol and firmware identity. No DSP or firmware code change in the promotion commit. This is a source baseline, not publication of a signed APK or a new firmware package.
 
 ## Validation status
 
-The 0.41 surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and subsequent field-recorder performance trials. These are individual integration tests, not exhaustive release qualification. The 0.44 experimental app includes noise-selection acceleration, corrected touch-gesture handling and anchored offscreen-marker reveal. The corresponding JavaScript regression assertions have passed in a JavaScript runtime; the local Node/Gradle build and physical Pixel 10a validation of the latest revision have not been independently verified. Spectrogram generation, final preparation and WAV construction can still affect responsiveness. For testing on the Pixel 10a, use the same recording, FFT settings and viewport conditions when comparing changes.
+The native surface family has been built, installed and tested with a physical FM-1 and Android phone during development, including USB control/audio, native graphics and field-recorder performance trials. On the developer's WSL checkout at a92a47c (0.45-experimental.15), the full field JavaScript regression harness, test_project_save and test_study_layout passed. The developer subsequently accepted the current behavior for promotion. The supplied build log confirms the host tests, but does not document a complete Android build/install or exhaustive hardware/overwrite qualification. The version-only promotion itself has not been rebuilt or independently device-tested. Spectrogram generation, final preparation and WAV construction can still affect responsiveness. For testing on the Pixel 10a, use the same recording, FFT settings and viewport conditions when comparing changes.
 
 The current target is Android. Historical iOS work is not a claim of current compatibility.
 

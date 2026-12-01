@@ -2,7 +2,7 @@
 
 [← FM-1 Sampler](../README.md) · [Surface firmware](surface-v2.md) · [Development notes](development.md#field-recorder-development-log)
 
-The field recorder is an independent, non-destructive examination and sample-preparation environment. It is intended for listening to and inspecting environmental recordings, removing unwanted material, and preparing selected sounds for the Tape or Generative deck. The phone displays the detailed spectrogram and runs the signal processing; the FM-1 handles transport, navigation and parameter editing. This guide describes Android 0.44-experimental.14.
+The field recorder is an independent, non-destructive examination and sample-preparation environment. It is intended for listening to and inspecting environmental recordings, removing unwanted material, and preparing selected sounds for the Tape or Generative deck. The phone displays the detailed spectrogram and runs the signal processing; the FM-1 handles transport, navigation and parameter editing. This guide describes Android 0.45.
 
 ## Contents
 
