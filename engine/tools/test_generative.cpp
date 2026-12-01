@@ -114,7 +114,8 @@ int main(){
  int map=a.genMap();shortPress(SamplerApp::EDIT);assert(a.genMap()==(map+1)%3);
  shortPress(SamplerApp::SEL);assert(a.genConfig().pins[0]>=0);shortPress(SamplerApp::ENV);assert(a.genConfig().pins[0]<0);
  int root=a.genConfig().root;shortPress(SamplerApp::GLO);assert(a.genConfig().root==(root+1)%12);
- button(SamplerApp::GLO,true);run(800);button(SamplerApp::GLO,false);assert(a.genConfig().root==(root+1)%12);
+ button(SamplerApp::GLO,true);run(800);button(SamplerApp::GLO,false);assert(a.mixerOpen()&&a.genConfig().root==(root+1)%12);
+ button(SamplerApp::GLO,true);run(800);button(SamplerApp::GLO,false);assert(!a.mixerOpen());
  view.frame(now);
  const float span0=a.genConfig().span,angle0=a.genConfig().angle;
  view.gesture(0,480,145,600,145,now);

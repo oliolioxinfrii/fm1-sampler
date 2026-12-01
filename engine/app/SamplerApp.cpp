@@ -318,6 +318,7 @@ void SamplerApp::selectTrack(int t) {
     t = std::min(kTracks - 1, std::max(0, t));
     if (t == track_) return;
     motion_={};
+    if(mixerOpen_){track_=t;surfaceLast_.clear();lastLed_=~0ull;return;} // mixer selection cannot stop recording or auto-load a source
     if (st_.track_clip_rec[track_]) s_.clipRecord(track_, false);   // an overdub belongs to the track it was started on
     track_ = t;
     if(genDeck_){genEnsureSound();fwDirty_=true;genMapVersion_=0;genDrawTrack_=-1;lastLed_=~0ull;}
@@ -351,7 +352,8 @@ void SamplerApp::setMixerState(int t,int state){if(t<0||t>=kTracks)return;mixSta
 void SamplerApp::setMixerOpen(bool on){
     if(on==mixerOpen_)return;
     if(on&&fieldMode_){say("EXIT FIELD FIRST");return;}
-    mixerOpen_=on;s_.setMixerAnalysis(on);motion_={};
+    if(on){mixerReturnTrack_=track_;auditionAt_=0;}else{track_=mixerReturnTrack_;}
+    mixerOpen_=on;s_.setMixerAnalysis(on);motion_={};mixerMeterData_.clear();mixerMeterAt_=0;
     pending_.clear();pendingBytes_=0;surfaceLast_.clear();surfaceDataContext_=-1;surfaceDataAt_=0;
     needClear_=true;lastHeroLayout_=-1;genTileSig_.fill(~0ull);lastLed_=~0ull;
 }
@@ -364,7 +366,7 @@ SamplerApp::Knobs SamplerApp::mixerKnobs(){
     return k;
 }
 std::vector<uint8_t> SamplerApp::mixerSurfaceData()const{
-    std::vector<uint8_t> d;d.reserve(35);auto q=[](float v){return uint8_t(std::lround(cl(v)*127));};
+    std::vector<uint8_t> d;d.reserve(42);auto q=[](float v){return uint8_t(std::lround(cl(v)*127));};
     for(int t=0;t<kTracks;++t){for(int ch=0;ch<2;++ch)d.push_back(q((20*std::log10(std::max(1e-6f,st_.mixerPeak[t][ch]))+60)/60));d.push_back(q(ts_[t].pan));d.push_back(uint8_t(mixStates_[t]?mixStates_[t]:!mixerAudible(t)?3:0));d.push_back(q(ts_[t].vol));}
     d.push_back(q(mixerMaster()));d.push_back(st_.mixerOver>1?1:0);return d;
 }
@@ -781,7 +783,7 @@ void SamplerApp::button(int b, bool down) {
     }
     if(mixerOpen_&&b!=GLO){
         if(b==PLAY&&down&&!wasHeld)transportPlay();
-        else if(b==REC&&down&&!wasHeld)loopRecord();
+        else if(b==REC&&!down&&wasHeld)loopRecord();
         // Other page navigation is deliberately suspended until GLO exits.
         return;
     }
@@ -921,7 +923,7 @@ void SamplerApp::tick(uint32_t now) {
     nowMs_ = now;
     if(nativeFileSaving_&&s_.fileSaveState()!=1){nativeFileSaving_=false;bool ok=s_.fileSaveState()==2;completeProjectSave(ok);if(ok)refreshLibrary();endSaveNotice(ok);}
     if (echoSaveAt_ && now >= echoSaveAt_) { echoSaveAt_ = 0; saveEcho(); }
-    if((held_&(1u<<REC))&&!recLong_&&now-recAt_>=700){
+    if(!mixerOpen_&&(held_&(1u<<REC))&&!recLong_&&now-recAt_>=700){
         recLong_=true;
         if(fieldMode_){setFieldMode(false);fieldHubSelected_=true;setEditor(false);}
         else if(editor_){fieldHubSelected_=false;setEditor(false);}
@@ -930,7 +932,7 @@ void SamplerApp::tick(uint32_t now) {
     if(genDeck_)genRefresh();
     const int os=outputRecordState();
     if(os!=lastOutputState_){lastOutputState_=os;if(os==2)beginSaveNotice("MASTER OUTPUT");else if(os==3){latestTake_=s_.outputRecordPath();refreshLibrary();beginSaveNotice("MASTER OUTPUT");endSaveNotice(true);if(!genDeck_)selectSavedTake();}else if(os==4){beginSaveNotice("MASTER OUTPUT");endSaveNotice(false);}}
-    if ((held_ & (1u << HOME)) && !homeLong_ && now - homeAt_ >= 600) {
+    if (!mixerOpen_&&(held_ & (1u << HOME)) && !homeLong_ && now - homeAt_ >= 600) {
         homeLong_=true;
         if(fieldMode_)setFieldMode(false);
         else if(editor_||fieldHubSelected_)setFieldMode(true);
@@ -939,7 +941,7 @@ void SamplerApp::tick(uint32_t now) {
     if ((held_ & (1u << GLO)) && !gloLong_ && now - gloAt_ >= 600) {
         gloLong_=true;setMixerOpen(!mixerOpen_);
     }
-    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600){octLong_[i]=true;setLight(!theme::light);if(fieldMode_)fieldEvent(200,theme::light?1:0);}
+    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600){octLong_[i]=true;if(held_&(1u<<(1-i)))octLong_[1-i]=true;setLight(!theme::light);if(fieldMode_)fieldEvent(200,theme::light?1:0);}
     if (fwDirty_) { fwDirty_ = false; if(genDeck_){genOctAck_=false;genOctSentAt_=now;} sysex(6, {7, (uint8_t)(genDeck_?0:scale_.root), (uint8_t)(genDeck_?gen().config.octave-1:scale_.octave + 3), (uint8_t)(genDeck_?0:scale_.mode)}, true); }
     if (repaintAt_ && now >= repaintAt_) { repaintAt_ = 0; needClear_ = true; }
     st_ = s_.status();
@@ -1069,10 +1071,9 @@ void SamplerApp::leds() {
         std::vector<uint8_t> p(6);for(int i=0;i<6;i++)p[i]=uint8_t(m>>(7*i)&127);
         sysex(1,p,true,900);return;
     }
-    if(mixerOpen_){m=1ull<<GLO;if(genDeck_?gen().running:st_.playing)m|=1ull<<PLAY;if(genDeck_?outputRecordState()==1:st_.freeRecording||st_.track_clip_rec[track_])m|=1ull<<REC;}
-    else if(genDeck_){
+    if(genDeck_){
         constexpr int btn[]={HOME,SAVE,ARP,SEQ};
-        m|=1ull<<(editor_?(page_==P_ENV?ENV:page_==P_LFO?LFO:fxPage(page_)?FX:page_==P_ARP?ARP:page_==P_MIX?EDIT:page_==P_SAVE?SAVE:page_==P_KEY?GLO:page_==P_ETAPE||page_==P_EMIX?SEQ:HOME):btn[gen().page]);
+        m|=1ull<<(mixerOpen_?GLO:editor_?(page_==P_ENV?ENV:page_==P_LFO?LFO:fxPage(page_)?FX:page_==P_ARP?ARP:page_==P_MIX?EDIT:page_==P_SAVE?SAVE:page_==P_KEY?GLO:page_==P_ETAPE||page_==P_EMIX?SEQ:HOME):btn[gen().page]);
         if(outputRecordState()==1?blinkFast:true)m|=1ull<<REC;
         if(gen().running)m|=1ull<<PLAY;
         for(int k=0;k<27;k++){

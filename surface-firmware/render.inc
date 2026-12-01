@@ -176,7 +176,7 @@ static void sv_mixer(void){
     static const uint32_t face[]={0x164bc9,0x007d58,0x8522ba,0xad416b,0x925900,0x197b8e,0xa64c36,0x515ea6};
     static const uint32_t hue[]={0x6ba8f0,0x71cba6,0xc092ed,0xe58eb4,0xe6b66b,0x63c6d2,0xe58970,0x929de2};
     cv_rect(0,0,240,240,sv_well);uint16_t ink=sv_rgb(ss.light?0xecf4fa:0xe7f5ff),dim=sv_rgb(ss.light?0xa2b3c7:0x9f91bb);
-    const int valid=sv_has_data(SV_MIX_METERS)&&sv_data_len>=42;
+    const int valid=sv_data_kind==SV_MIX_METERS&&sv_data_len>=42&&sv_data_ctx==ss.context; // keep last meters until new generation arrives
     sv_text(9,5,100,&FONT_B,"MIXER",ink);
     char master[24],*p=sv_append(master,"MASTER ");sv_uint(p,valid?(sv_data[40]*100+63)/127:0);sv_append(master+strlen(master),"%");
     sv_text(126,8,108,&FONT_XS,master,valid&&sv_data[41]?sv_red:dim);cv_line(9,24,231,24,sv_grid);

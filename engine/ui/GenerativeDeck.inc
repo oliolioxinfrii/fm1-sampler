@@ -79,7 +79,7 @@ void SamplerUI::generativeDeck(){
     if(app_.outputRecordState()==1)text(23,318,9,TRACE_RED,"REC MASTER / "+num("%.1f S",app_.outputRecordSeconds()),0,true);
     else if(app_.outputRecordState()==2)text(23,318,9,TRACE_AMBER,"SAVING RESAMPLE");
     else if(!app_.toast().empty())text(23,318,8,TRACE_AMBER,fit(app_.toast(),236,8));
-    header({282,12,464,23},"FIELD / TRAVERSAL",std::string(mapNames[kind])+" / SEED "+std::to_string(p.config.seed));
+    header({282,12,394,23},"FIELD / TRAVERSAL",std::string(mapNames[kind])+" / SEED "+std::to_string(p.config.seed));
     button({680,12,66,23},"MIXER",false,[this]{app_.setMixerOpen(true);},10,true,PINK);
     button({750,12,110,23},"SAVE PROJECT",false,[this]{sheetOpen_=false;genSelector_=-1;app_.requestProjectSave();},10,true,GREEN);
     button({864,12,82,23},"FILES",false,[this]{sheetOpen_=false;genSelector_=-1;app_.requestFileManager();},10,true,ACCENT);

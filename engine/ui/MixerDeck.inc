@@ -11,7 +11,7 @@ void SamplerUI::mixerDeck(){
     button({867,13,73,38},"GLO / EXIT",false,[this]{app_.setMixerOpen(false);},10);
     bevel({20,57,920,287},WELL,true);
     if(!mixerHeld_&&(!mixerAt_||now_-mixerAt_>=100)){
-        float coef=mixerAt_?1-std::exp(-float(now_-mixerAt_)/280.f):1;mixerAt_=now_?now_:1;
+        float coef=mixerAt_&&mixerPersistence_>0?1-std::exp(-float(now_-mixerAt_)/mixerPersistence_):1;mixerAt_=now_?now_:1;
         if(!mixerFft_)mixerFft_=std::make_unique<mixer::FFT>();
         float p[mixer::Bins];
         for(int i=0;i<mixer::Channels;++i){if(i<8&&(!app_.mixerAudible(i)||app_.state(i).vol==0)){for(auto& a:mixerPower_[i])std::fill(a,a+mixer::Bins,0.f);continue;}
@@ -23,7 +23,7 @@ void SamplerUI::mixerDeck(){
     for(float hz:{20.f,50.f,100.f,200.f,500.f,1000.f,2000.f,5000.f,10000.f,20000.f}){float x=x0+(x1-x0)*std::log10(hz/20)/3;line(x,cy-hh,x,cy+hh,GRID,.7f);text(x,332,9,WELL_DIM,hz>=1000?num("%.0fk",hz/1000):num("%.0f",hz),1);}
     for(int db:{-60,-40,-20,0})for(int side:{-1,1}){float y=cy+side*hh*(db+80)/80;line(x0,y,x1,y,GRID,.7f);text(x0-7,y,9,WELL_DIM,std::to_string(db),2);}
     text(29,91,10,WELL_TEXT,"L",0,true);text(29,313,10,WELL_TEXT,"R",0,true);text(25,cy,8,WELL_DIM,"dBFS");
-    text(28,69,10,WELL_TEXT,"STEREO / 20 HZ - 20 KHZ",0,true);text(931,69,9,WELL_DIM,"HANN / 8192 / VIRTUAL BACKING",2);
+    text(28,69,10,WELL_TEXT,"STEREO / 20 HZ - 20 KHZ",0,true);text(931,69,9,WELL_DIM,"HANN / 8192 / VIRTUAL BACKING",2);text(690,69,9,WELL_DIM,"PERSIST "+std::to_string(mixerPersistence_)+" MS",2);tap({560,59,137,18},[this]{mixerPersistence_=mixerPersistence_==0?140:mixerPersistence_==140?280:mixerPersistence_==280?560:mixerPersistence_==560?900:0;});
     clip({x0,cy-hh,x1-x0,2*hh});
     float levels[8];for(int i=0;i<8;++i)levels[i]=app_.mixerAudible(i)?app_.state(i).vol:0;
     uint32_t table[256];for(unsigned i=0;i<256;++i)table[i]=mixer::optical(i,levels);
@@ -35,7 +35,7 @@ void SamplerUI::mixerDeck(){
         float x=(j+.5f)/cols,base=0;std::array<std::pair<float,int>,8> h;unsigned mask=0;
         for(int i=0;i<8;++i){float v=levels[i]>0?heightAt(i,ch,x):0;h[i]={v,i};if(v>0)mask|=1u<<i;}
         std::sort(h.begin(),h.end());
-        for(auto [v,i]:h){if(v>base&&mask){rrect({x0+j*dx,ch?cy+base:cy-v,dx+.05f,v-base},0,table[mask]);base=v;}mask&=~(1u<<i);}
+        for(auto [v,i]:h){if(v>base&&mask){rrect({x0+j*dx,ch?cy+base:cy-v,dx,v-base},0,table[mask]);base=v;}mask&=~(1u<<i);}
     }
     // Measured combined wet return, and optionally the actual post-saturation master.
     for(int ch=0;ch<2;++ch)for(int i=8;i<10;++i){if(i==9&&!mixerMasterTrace_)continue;float prev=heightAt(i,ch,0);for(int j=1;j<mixer::Bins;++j){float x=float(j)/(mixer::Bins-1),h=heightAt(i,ch,x);if(prev>0||h>0)line(x0+(x1-x0)*float(j-1)/(mixer::Bins-1),cy+(ch?prev:-prev),x0+(x1-x0)*x,cy+(ch?h:-h),withAlpha(WELL_TEXT,i==8?110:210),i==8?.8f:1.f);prev=h;}}
@@ -48,6 +48,6 @@ void SamplerUI::mixerDeck(){
     text(20,440,9,DIM,"SELECT / TRACK "+std::to_string(t+1));
     auto db=[](float p){return p<=1e-6f?std::string("-INF"):num("%.1f",20*std::log10(p));};
     text(940,440,10,st_.mixerOver>1?RED:DIM,"MASTER L "+db(st_.mixerPeak[9][0])+" / R "+db(st_.mixerPeak[9][1])+" dBFS"+(st_.mixerOver>1?" / MIX OVER":""),2);
-    tap({710,430,230,20},[this]{mixerMasterTrace_=!mixerMasterTrace_;});
+    button({440,432,106,16},"MASTER TRACE",mixerMasterTrace_,[this]{mixerMasterTrace_=!mixerMasterTrace_;},8);
     if(mixerMenu_){bevel({20,54,350,158},SURFACE);for(int i=0;i<8;++i){Rect b{26+(i%2)*171.f,60+(i/2)*37.f,165,33};button(b,std::to_string(i+1)+" / "+readState(i),i==t,[this,i]{app_.selectTrack(i);mixerMenu_=false;},11,true,mixer::face[i]);}}
 }

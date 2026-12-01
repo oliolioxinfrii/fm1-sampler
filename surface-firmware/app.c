@@ -120,6 +120,7 @@ static void sv_chunk(const uint8_t *p,unsigned n){
     if(sv_stage_mask==((1u<<((total+SV_CHUNK-1)/SV_CHUNK))-1u)){
         if(total!=sv_data_len||ctx!=sv_data_ctx||gen!=sv_data_gen||kind!=sv_data_kind||memcmp(sv_data,sv_stage,total))sv_dirty=1;
         memcpy(sv_data,sv_stage,total);sv_data_len=total;sv_data_ctx=ctx;sv_data_gen=gen;sv_data_kind=kind;
+        if(kind==SV_MIX_METERS)return; // live telemetry must not evict waveform/field caches
         unsigned at=0;for(unsigned i=0;i<36;i++){if(sv_blobs[i].len&&sv_blobs[i].gen==gen&&sv_blobs[i].kind==kind){at=i;break;}if(sv_blobs[i].used<sv_blobs[at].used)at=i;}
         SBlob *b=&sv_blobs[at];b->gen=gen;b->len=total;b->kind=kind;b->used=++sv_blob_clock;memcpy(b->bytes,sv_stage,total);
     }

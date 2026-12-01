@@ -445,7 +445,6 @@ void SamplerUI::frame(uint32_t now) {
         const float stretch=std::max(1.f,(W_/scale-anchor)/(960.f-anchor));
         const size_t first=ops_.size();
         studyDeck();
-        button({350,331,53,25},"MIXER",false,[this]{app_.setMixerOpen(true);},9,true,PINK);
         button({350,299,53,25},"GEN",false,[this]{sheetOpen_=projectOpen_=false;app_.setGenerativeDeck(true);},10,true,VIOLET);
         scaleStudy(scale,ox,oy,first,anchor,stretch);
         if (sheetOpen_) librarySheet();
@@ -453,7 +452,7 @@ void SamplerUI::frame(uint32_t now) {
         saveNotice();return;
     }
     topBar({0, 0, W_, tb});
-    button({W_-72,6,65,32},"MIXER",false,[this]{app_.setMixerOpen(true);},10,true,PINK);
+
     trackList({MARGIN, tb + MARGIN, left - MARGIN, H_ - tb - 2 * MARGIN});
     sampleArea({left + MARGIN, tb + MARGIN, W_ - left - right - 2 * MARGIN, H_ - tb - 2 * MARGIN});
     pagePanel({W_ - right, tb + MARGIN, right - MARGIN, H_ - tb - 2 * MARGIN});
@@ -495,6 +494,7 @@ void SamplerUI::topBar(Rect r) {
     text(x, cy + 11, 9.5f, DIM, app_.generativeDeck()?std::string("SOURCE: MASTER OUTPUT"):std::string("LOOP SOURCE: ") + (app_.knobs(SamplerApp::P_SAVE)[1].value), 0, false);
     tap({x - 4, 0, 200, r.h}, [this] { auto k = app_.knobs(SamplerApp::P_SAVE); if(k[1].step)k[1].step(k[1].norm > 0.5f ? -1 : 1); });
     // link state and load
+    if(W_-x>=255)button({W_-154,6,66,32},"MIXER",false,[this]{app_.setMixerOpen(true);},10,true,PINK);
     const uint32_t lc = linkMidi_ && linkAudio_ ? GREEN : linkMidi_ ? AMBER : DIM;
     circle(W_ - 22, cy, 5, lc);
     text(W_ - 34, cy - 6, 10, DIM, linkMidi_ ? "FM-1" : "NO FM-1", 2, true);

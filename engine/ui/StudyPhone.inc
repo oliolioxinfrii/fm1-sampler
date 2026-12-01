@@ -322,6 +322,7 @@ void SamplerUI::studyDeck(){
     line(349,226,403,226,OUTLINE);
     const uint32_t pageAccent=pageColor(pg);
     bevel({418,13,522,23},SURFACE);rrect({426,20,6,10},0,pageAccent);text(439,25,12,pageAccent,P::pageName(pg),0,true);
+    button({684,16,64,17},"MIXER",false,[this]{app_.setMixerOpen(true);},9,true,PINK);
     Rect alg{790,16,146,17};bevel(alg,RAISED);text(795,24.5f,10,TEXT,fit(P::algoName(app_.algo()),126,10));tri(925,22,931,22,928,26,TEXT);tap(alg,[this]{app_.setAlgo((app_.algo()+1)%6);});
     // Keep the existing tuning action, beside the sample algorithm.
     if(app_.algo()<=1&&pg==P::P_HOME)button({754,16,32,17},"TUNE",app_.tuned(t),[this]{app_.autoTune();},8);

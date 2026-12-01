@@ -188,6 +188,7 @@ bool SamplerApp::loadProject(const std::string& dir){
     }
     std::array<int,kTracks> mix{};if(version>=2)for(auto& state:mix){r(state);if(!r.ok||state<0||state>2)return false;}
     if(!s_.loadProjectLoops(dir))return false;
+    if(mixerOpen_)setMixerOpen(false);
     mixStates_=mix;applyMixerStates();
     releaseSurfaceKeys();auditionAt_=commitAt_=0;previewAfterLoad_=false;
     if(previewNote_>=0){s_.noteOff(previewTrack_,previewNote_);previewNote_=-1;}

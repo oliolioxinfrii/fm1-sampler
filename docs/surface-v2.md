@@ -77,3 +77,6 @@ Use confirmed formatted text for every knob value, including during pending enco
 ## Application integration (0.41-experimental.10)
 
 The field recorder uses the semantic surface for its empty state, reduced spectral map, process graphs and contextual controls. The APK selects acceleration flags for continuous sample controls, filter cutoffs, compressor controls, fades and denoise sensitivity. The existing firmware implements acceleration and endpoint limiting; these APK changes do not require a new firmware package. Current field usage and DSP details are in [field-recording.md](field-recording.md). Physical USB control and native displays have been exercised during development. See [development status](development.md#validation-status) for current APK validation.
+
+### Experimental mixer extension
+Page 19 (Tape or Gen Hub context) uses data kind 5, 42 bytes: eight groups of left and right peak (-60 to 0 dBFS, normalized 0..127), pan (0..127), channel state (0 live, 1 mute, 2 solo, 3 excluded by solo), and stored level (0..127), followed by master (0..127) and pre-saturation overload (0/1). Live data is not cached across contexts. The phone owns octave tap/hold; the new firmware forwards both edges. Use the matching app/firmware pair; protocol v2 baseline firmware does not understand mixer kind 5 or the new octave mapping.

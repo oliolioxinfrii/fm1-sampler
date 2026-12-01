@@ -49,7 +49,7 @@ void SamplerApp::drawStateSurface(uint32_t now){
     Knobs k;
     unsigned kind=0,mask=0,progress=0,ma=0,mb=127,mp=0;
     std::vector<uint8_t> data;
-    if(mixerOpen_){k=mixerKnobs();kind=SV_MIX_METERS;data=mixerSurfaceData();status=mixStates_[track_]==1?"MUTE":mixStates_[track_]==2?"SOLO":"LIVE";}
+    if(mixerOpen_){k=mixerKnobs();kind=SV_MIX_METERS;if(mixerMeterData_.empty()||now-mixerMeterAt_>=100){mixerMeterAt_=now;mixerMeterData_=mixerSurfaceData();}data=mixerMeterData_;status=mixStates_[track_]==1?"MUTE":mixStates_[track_]==2?"SOLO":"LIVE";}
     else if(fieldMode_){
         auto num=[&](int i,int max){return std::clamp(std::atoi(fieldLines_[i].c_str()),0,max);};
         for(int i=0;i<4;++i){k[i].name=fieldLines_[3+i];k[i].value=fieldLines_[7+i];k[i].valid=!k[i].name.empty();k[i].norm=num(13+i,1000)/1000.f;k[i].surfaceStep=num(19+i,SV_NORM)/float(SV_NORM);k[i].isChoice=(page==3||page==5&&i>=2);}

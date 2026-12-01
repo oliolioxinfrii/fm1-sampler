@@ -60,6 +60,7 @@ private:
     std::array<float,2*mixer::N> mixerSamples_{};
     float mixerPower_[mixer::Channels][2][mixer::Bins]{};
     uint32_t mixerAt_=0;
+    int mixerPersistence_=280;
     bool mixerHeld_=false,mixerMenu_=false,mixerWasOpen_=false,mixerMasterTrace_=false;
     void generativeDeck();
     void generativeHub(Rect r);

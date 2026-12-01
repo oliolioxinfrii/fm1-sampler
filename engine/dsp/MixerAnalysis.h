@@ -16,6 +16,7 @@ struct History {
     std::array<std::atomic<float>,2*Ring> samples{};
     std::atomic<uint32_t> head{0};
     uint32_t written=0;
+    void reset(){written=0;head.store(0,std::memory_order_release);}
     void push(const float* p,int frames){
         for(int j=0;j<frames;++j){unsigned i=(written+unsigned(j))&(Ring-1);samples[2*i].store(p?p[2*j]:0.f,std::memory_order_relaxed);samples[2*i+1].store(p?p[2*j+1]:0.f,std::memory_order_relaxed);}
         written+=unsigned(frames);head.store(written,std::memory_order_release);
@@ -27,7 +28,7 @@ struct History {
         const auto end=head.load(std::memory_order_acquire);
         if(end<N){std::fill(dst,dst+2*N,0.f);return true;}
         for(unsigned j=0;j<N;++j){unsigned i=(end-N+j)&(Ring-1);dst[2*j]=samples[2*i].load(std::memory_order_relaxed);dst[2*j+1]=samples[2*i+1].load(std::memory_order_relaxed);}
-        return head.load(std::memory_order_acquire)-end<=Ring-N-1;
+        return head.load(std::memory_order_acquire)-end<=Ring-N-256; // reserve one in-flight audio block
     }
 };
 struct FFT {

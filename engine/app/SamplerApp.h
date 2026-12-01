@@ -107,7 +107,7 @@ public:
     int mixerState(int t)const{return mixStates_[t];}
     bool mixerAudible(int t)const;
     void setMixerState(int t,int state);
-    float mixerMaster()const{return s_.masterVolume()/1.2f;}
+    float mixerMaster()const{return std::min(1.f,s_.masterVolume()/1.2f);}
     void setMixerMaster(float v){s_.setMasterVolume(std::max(0.f,std::min(1.f,v))*1.2f);}
     void gotoPage(Page p);
     static const char* pageName(Page p);
@@ -253,6 +253,9 @@ private:
     bool genDeck_=false;
     bool fieldMode_=false,fieldHubSelected_=false;
     bool mixerOpen_=false;
+    int mixerReturnTrack_=0;
+    uint32_t mixerMeterAt_=0;
+    std::vector<uint8_t> mixerMeterData_;
     std::array<int,kTracks> mixStates_{};
     uint32_t octAt_[2]{};bool octLong_[2]{};
     void applyMixerStates();

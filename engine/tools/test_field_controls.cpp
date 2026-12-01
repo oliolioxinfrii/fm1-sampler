@@ -43,7 +43,7 @@ int main(){
     checkField=true;std::string pixels;for(int i=0;i<36*21;++i)pixels+="0123456789abcdef"[i%16];
     app.fieldFeedback("OUTPUT|FFT 2048 / HANN|SAMPLE|START|END|POSITION|PITCH|0.000 s|5.000 s|1.000 s|0.0 st|COURTYARD| -1|0|1000|200|500|200|SEL SIGNAL PRE FFT ALG WINDOW",0,pixels);
     run(5000);assert(tiles>=28&&palettes>0);
-    hold(A::GLO);run(4000);assert(app.takeFieldEvents().size()==2&&tiles>=56);
+    hold(A::OCT_UP);run(4000);assert(app.takeFieldEvents().size()==2&&tiles>=56);
     checkField=false;hold(A::REC);assert(!app.fieldMode()&&!app.editor()&&!app.generativeDeck());
     hold(A::REC);assert(app.generativeDeck()&&!app.editor());
     hold(A::HOME);assert(app.fieldMode()&&app.editor()&&app.generativeDeck());

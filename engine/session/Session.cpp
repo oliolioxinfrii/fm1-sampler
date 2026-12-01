@@ -185,10 +185,12 @@ struct Session::Impl {
     std::atomic<float> masterRequested{.9f};
     unsigned muteMask=0,soloMask=0;
     std::atomic<bool> mixerAnalysis{false};
+    bool mixerCaptureWas=false;
     std::array<mixer::History,mixer::Channels> mixerHistory;
     std::atomic<float> mixerPeak[mixer::Channels][2]{};
     std::atomic<float> mixerOver{0};
     void captureMix(int ch,const float* p,int n,bool capture){
+        if(!capture)return;
         float peak[2]={};if(p)for(int i=0;i<n;++i)for(int k=0;k<2;++k)peak[k]=std::max(peak[k],std::fabs(p[2*i+k]));
         for(int k=0;k<2;++k)mixerPeak[ch][k].store(std::max(peak[k],mixerPeak[ch][k].load(std::memory_order_relaxed)*std::exp(-float(n)/(.12f*sr))),std::memory_order_relaxed);
         if(capture)mixerHistory[ch].push(p,n);
@@ -555,6 +557,8 @@ struct Session::Impl {
             } else { stretchMix = 0.f; stretchGains[i] = 0.f; stretchHeads.reset(); }
         }
         const bool capture=mixerAnalysis.load(std::memory_order_relaxed);
+        if(capture&&!mixerCaptureWas){for(auto& h:mixerHistory)h.reset();for(auto& p:mixerPeak)for(auto& v:p)v.store(0);mixerOver.store(0);}
+        mixerCaptureWas=capture;
         bool anyEvents;
         std::vector<Arp::Ev> evs;
         for (int ti = 0; ti < kTracks; ti++) {
