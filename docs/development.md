@@ -143,3 +143,7 @@ The native surface family has been built, installed and tested with a physical F
 
 The current target is Android. Historical iOS work is not a claim of current compatibility.
 
+
+## 0.46-experimental.1 — spectral mixer (experimental)
+
+Branch feature/spectral-mixer, based on 0.45. Revision XIV / Mixer III is the layout reference. Hold GLO toggles a mixer overlay without changing the underlying performance deck/page. Field recording retains its independent audio ownership; exit it first. Hold either octave button for theme; surface firmware forwards both edges, and the phone applies octave only on short release. SELECT track, ALGORITHM master, PRESETS channel state (live/mute/solo), K1–K4 existing level/pan/delay/room send. Channel gates ramp over 5 ms after sidechain, before dry mix and sends; prior wet tails decay. Sidechain detectors remain pre-fader. Project manifest v2 appends eight channel states; v1 remains readable. Master gain uses existing loop snapshot. The app captures contiguous post-fader stereo and measured wet/master samples only while mixer is open; 8192 Hann FFT at 10 Hz on UI thread, 256 logarithmic bins, fixed -80 dBFS floor, 280 ms power smoothing. Native renderer uses column coverage and a 256-entry virtual backing color table (88% maximum opacity, density limit 3), rather than browser mask rasterization. Firmware page 19 uses semantic meter payload kind 5 (40 track bytes + master and overload); install matching surface firmware. No external USB audio added. Native Android/firmware build and physical performance tests pending.

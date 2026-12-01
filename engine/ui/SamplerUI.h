@@ -4,6 +4,7 @@
 #include "../app/SamplerApp.h"
 #include "Theme.h"
 #include "UiOp.h"
+#include "../dsp/MixerAnalysis.h"
 #include <functional>
 #include <string>
 #include <vector>
@@ -54,6 +55,12 @@ private:
     bool studyGraphic(Rect w, SamplerApp::Page pg, bool compact);
     void studyPhone(Rect w, SamplerApp::Page pg);
     void studyDeck();
+    void mixerDeck();
+    std::unique_ptr<mixer::FFT> mixerFft_;
+    std::array<float,2*mixer::N> mixerSamples_{};
+    float mixerPower_[mixer::Channels][2][mixer::Bins]{};
+    uint32_t mixerAt_=0;
+    bool mixerHeld_=false,mixerMenu_=false,mixerWasOpen_=false,mixerMasterTrace_=false;
     void generativeDeck();
     void generativeHub(Rect r);
     void generativePhrase(Rect r);

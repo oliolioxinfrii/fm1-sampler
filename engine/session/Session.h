@@ -34,6 +34,8 @@ public:
         double tempoRate;
         float master_peak;
         float track_peak[kTracks];
+        float mixerPeak[kTracks+2][2]{}; // post-fader tracks, wet, final master
+        float mixerOver=0;
         bool track_has_clip[kTracks], track_clip_rec[kTracks];
         uint32_t cpu_permille;   // audio block time / block duration, smoothed
         bool freeRecording; float freeSeconds;
@@ -106,6 +108,10 @@ public:
     void setPan(int track, float p);      // -1..1
     void setSend(int track, int which /*0 reverb 1 delay*/, float level);
     void setMasterVolume(float v);
+    float masterVolume() const;
+    void setMixerStates(unsigned muteMask,unsigned soloMask);
+    void setMixerAnalysis(bool on);
+    bool mixerSamples(int channel,float* interleaved) const; // 8192 stereo frames
     void setReverb(float size);           // 0..1
     void setDelay(float seconds, float feedback);
     void setRetLevel(int which, float v); // reverb / delay return gain (the effects run 100 % wet)

@@ -105,7 +105,7 @@ bool SamplerApp::saveProject(const std::string& name,const std::string& director
        outputRecordState()==1||outputRecordState()==2||st_.sampleState==2)return false;
     const bool replace=!directory.empty();
     if(replace?!directProject(s_.dataDir(),directory):projectNameExists(s_.dataDir(),name))return false;
-    std::ostringstream o;o<<std::setprecision(std::numeric_limits<float>::max_digits10)<<"FM1PROJECT 1\n";
+    std::ostringstream o;o<<std::setprecision(std::numeric_limits<float>::max_digits10)<<"FM1PROJECT 2\n";
     ProjectWrite w{o};
     w(track_,int(page_),int(genDeck_),int(editor_),int(fieldHubSelected_),scale_.scale,scale_.root,scale_.octave,scale_.mode,loopSrc_,micThr_,
       reverbSize_,reverbDw_,delayTime_,delayFb_);
@@ -123,6 +123,7 @@ bool SamplerApp::saveProject(const std::string& name,const std::string& director
         if(!add(genTracks_[t].path,"g"+std::to_string(t)))return false;
         generatorFields(w,genTracks_[t]);
     }
+    for(int state:mixStates_)w(state);
     const auto id=std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     const std::string dir=replace?directory:s_.dataDir()+"/project_"+std::to_string(id);
     // Embedded source paths must still refer to the same file after a replacement.
@@ -157,7 +158,7 @@ void SamplerApp::completeProjectSave(bool ok){
 bool SamplerApp::loadProject(const std::string& dir){
     if(!directProject(s_.dataDir(),dir)||nativeFileSaving_||recordingNow()||mic_||fieldMode_||st_.sampleState==2||outputRecordState()==1||outputRecordState()==2)return false;
     std::ifstream in(dir+"/state.txt");std::string magic;int version=0;
-    if(!(in>>magic>>version)||magic!="FM1PROJECT"||version!=1)return false;
+    if(!(in>>magic>>version)||magic!="FM1PROJECT"||(version!=1&&version!=2))return false;
     ProjectRead r{in};int track=0,page=0,deck=0,editor=0,hub=0,loop=1;ScaleState scale;
     float mic=0,rev=0,dw=0,delay=0,fb=0;EchoReturnParams returns;
     r(track,page,deck,editor,hub,scale.scale,scale.root,scale.octave,scale.mode,loop,mic,rev,dw,delay,fb);
@@ -185,7 +186,9 @@ bool SamplerApp::loadProject(const std::string& dir){
         gens[t].source=gens[t].path.empty()?"":shortName(gens[t].path);
         gens[t].phrase=generative::makePhrase(gens[t].config,gens[t].pass);
     }
+    std::array<int,kTracks> mix{};if(version>=2)for(auto& state:mix){r(state);if(!r.ok||state<0||state>2)return false;}
     if(!s_.loadProjectLoops(dir))return false;
+    mixStates_=mix;applyMixerStates();
     releaseSurfaceKeys();auditionAt_=commitAt_=0;previewAfterLoad_=false;
     if(previewNote_>=0){s_.noteOff(previewTrack_,previewNote_);previewNote_=-1;}
     ts_=tracks;genTracks_=std::move(gens);samplePaths_=std::move(paths);

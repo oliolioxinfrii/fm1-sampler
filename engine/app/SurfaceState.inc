@@ -17,8 +17,8 @@ void SamplerApp::resetStateSurface(){
     surfaceLast_.clear();surfaceData_.clear();surfaceDataContext_=-1;surfaceCacheCursor_=0;surfaceCacheSig_.fill(0);surfaceBlobs_={};surfaceNextGen_=0;
 }
 int SamplerApp::surfaceContext()const{
-    unsigned mode=fieldMode_?SV_FIELD:genDeck_?(editor_?SV_GEN_HUB:SV_GENERATOR):SV_TAPE;
-    unsigned page=fieldMode_?std::clamp(std::atoi(fieldLines_[12].c_str())+1,0,10):mode==SV_GENERATOR?gen().page:int(page_);
+    unsigned mode=fieldMode_?SV_FIELD:genDeck_?((editor_||mixerOpen_)?SV_GEN_HUB:SV_GENERATOR):SV_TAPE;
+    unsigned page=mixerOpen_?19:fieldMode_?std::clamp(std::atoi(fieldLines_[12].c_str())+1,0,10):mode==SV_GENERATOR?gen().page:int(page_);
     if(fieldMode_&&fieldLines_[12].empty())page=0;
     return sv_context(mode,mode==SV_FIELD?0:track_,page,mode==SV_TAPE?algo():(mode==SV_FIELD&&fieldLines_[2]=="NOISE SELECT"?1:0));
 }
@@ -33,23 +33,24 @@ void SamplerApp::surfaceEdit(const uint8_t* p,size_t n){
         // authoritative for marker constraints and the actual restoration settings.
         fieldEvent(300+slot+2,delta*16+1);return;
     }
-    if(!genDeck_&&mic_==1&&page_!=P_SAVE&&slot==0){setMicThreshold01(micThr_+delta*.03f);return;}
-    auto k=genDeck_&&!editor_?genKnobs():knobs();
+    if(!mixerOpen_&&!genDeck_&&mic_==1&&page_!=P_SAVE&&slot==0){setMicThreshold01(micThr_+delta*.03f);return;}
+    auto k=mixerOpen_?mixerKnobs():genDeck_&&!editor_?genKnobs():knobs();
     if(k[slot].valid&&k[slot].step){k[slot].step(delta);touchedKnob_=slot;touchedAt_=nowMs_;}
 }
 void SamplerApp::drawStateSurface(uint32_t now){
-    const int mode=fieldMode_?SV_FIELD:genDeck_?(editor_?SV_GEN_HUB:SV_GENERATOR):SV_TAPE;
-    const int page=fieldMode_?(fieldLines_[12].empty()?0:std::clamp(std::atoi(fieldLines_[12].c_str())+1,0,10)):mode==SV_GENERATOR?gen().page:int(page_);
+    const int mode=fieldMode_?SV_FIELD:genDeck_?((editor_||mixerOpen_)?SV_GEN_HUB:SV_GENERATOR):SV_TAPE;
+    const int page=mixerOpen_?19:fieldMode_?(fieldLines_[12].empty()?0:std::clamp(std::atoi(fieldLines_[12].c_str())+1,0,10)):mode==SV_GENERATOR?gen().page:int(page_);
     const int track=fieldMode_?0:track_,ctx=surfaceContext();
     const bool rec=fieldMode_?(fieldLeds_&(1u<<REC)):genDeck_?outputRecordState()==1:st_.freeRecording||st_.track_clip_rec[track_];
     const bool play=fieldMode_?(fieldLeds_&(1u<<PLAY)):genDeck_?gen().running:st_.playing;
     std::string title=fieldMode_?fieldLines_[11]:genDeck_?gen().source:sampleLabel(track_);
-    std::string name=fieldMode_?fieldLines_[2]:mode==SV_GENERATOR?generative::pageNames[gen().page]:contextualPageName(page_);
+    std::string name=mixerOpen_?"MIXER":fieldMode_?fieldLines_[2]:mode==SV_GENERATOR?generative::pageNames[gen().page]:contextualPageName(page_);
     std::string status=fieldMode_?fieldLines_[0]+"  "+fieldLines_[1]:!toast().empty()?toast():loopText();
     Knobs k;
     unsigned kind=0,mask=0,progress=0,ma=0,mb=127,mp=0;
     std::vector<uint8_t> data;
-    if(fieldMode_){
+    if(mixerOpen_){k=mixerKnobs();kind=SV_MIX_METERS;data=mixerSurfaceData();status=mixStates_[track_]==1?"MUTE":mixStates_[track_]==2?"SOLO":"LIVE";}
+    else if(fieldMode_){
         auto num=[&](int i,int max){return std::clamp(std::atoi(fieldLines_[i].c_str()),0,max);};
         for(int i=0;i<4;++i){k[i].name=fieldLines_[3+i];k[i].value=fieldLines_[7+i];k[i].valid=!k[i].name.empty();k[i].norm=num(13+i,1000)/1000.f;k[i].surfaceStep=num(19+i,SV_NORM)/float(SV_NORM);k[i].isChoice=(page==3||page==5&&i>=2);}
         mask=(fieldLeds_>>FX)&1023;progress=unsigned(num(17,1000))*SV_NORM/1000;
@@ -129,7 +130,7 @@ void SamplerApp::drawStateSurface(uint32_t now){
     }
     // Populate/update the other track/page caches opportunistically. The active
     // screen and input acknowledgements always take precedence.
-    if(!fieldMode_&&pending_.size()<2&&now-surfaceCacheAt_>=100){
+    if(!mixerOpen_&&!fieldMode_&&pending_.size()<2&&now-surfaceCacheAt_>=100){
         surfaceCacheAt_=now;
         int i=surfaceCacheCursor_++%int(surfaceCacheSig_.size()),cm=i/(8*SV_PAGES),ct=(i/SV_PAGES)%8,cp=i%SV_PAGES;
         const int savedTrack=track_;const bool savedGen=genDeck_;

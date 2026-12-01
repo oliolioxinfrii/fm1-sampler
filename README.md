@@ -143,3 +143,6 @@ See [development documentation](docs/development.md) for Android and firmware bu
 Version 0.45 is the current main-branch development baseline, not a qualified public release. The field workspace is not saved with projects; export material before replacing it or closing the app. Long recordings, detailed spectrograms and audio export can take time. USB audio and microphone routing depend on Android configuration. See [development status](docs/development.md#validation-status) for the latest testing information.
 
 The current target is Android. Historical [iOS work](https://github.com/ferluht/fm1-sampler/pull/4) is not a claim of current iOS compatibility. Legacy branches and documentation remain useful for historical context, not as installation instructions for the current APK.
+
+### Global spectral mixer (experimental branch)
+Hold GLO to open or close the mixer from either performance deck. Hold either octave button to switch themes; tap for octave changes. SELECT selects a channel, ALGORITHM changes master level, PRESETS selects live/mute/solo, and K1–K4 adjust level, pan, delay send and room send. The phone shows overlapping left/right spectra; the FM-1 shows channel meters. The existing effects pages control the same sends. Requires the matching experimental surface firmware.

@@ -419,6 +419,12 @@ void SamplerUI::frame(uint32_t now) {
     ops_.clear(); hits_.clear();
     waveRect_={};fieldRect_={};waveTrack_=-1;
     rrect({0, 0, W_, H_}, 0, BG);
+    if(app_.mixerOpen()){
+        if(!mixerWasOpen_){mixerAt_=0;mixerHeld_=mixerMenu_=false;for(auto& a:mixerPower_)for(auto& b:a)std::fill(b,b+mixer::Bins,0.f);}
+        mixerWasOpen_=true;sheetOpen_=projectOpen_=false;genSelector_=-1;
+        const float scale=std::min(W_/960.f,H_/450.f),oy=(H_-450*scale)*.5f;const size_t first=ops_.size();mixerDeck();scaleStudy(scale,0,oy,first,0,W_/(960*scale));return;
+    }
+    mixerWasOpen_=false;
     if(app_.generativeDeck()&&!app_.editor()){
         const float scale=std::min(W_/960.f,H_/450.f),ox=0,oy=(H_-450*scale)*.5f;
         constexpr float anchor=282.f;
@@ -439,6 +445,7 @@ void SamplerUI::frame(uint32_t now) {
         const float stretch=std::max(1.f,(W_/scale-anchor)/(960.f-anchor));
         const size_t first=ops_.size();
         studyDeck();
+        button({350,331,53,25},"MIXER",false,[this]{app_.setMixerOpen(true);},9,true,PINK);
         button({350,299,53,25},"GEN",false,[this]{sheetOpen_=projectOpen_=false;app_.setGenerativeDeck(true);},10,true,VIOLET);
         scaleStudy(scale,ox,oy,first,anchor,stretch);
         if (sheetOpen_) librarySheet();
@@ -446,6 +453,7 @@ void SamplerUI::frame(uint32_t now) {
         saveNotice();return;
     }
     topBar({0, 0, W_, tb});
+    button({W_-72,6,65,32},"MIXER",false,[this]{app_.setMixerOpen(true);},10,true,PINK);
     trackList({MARGIN, tb + MARGIN, left - MARGIN, H_ - tb - 2 * MARGIN});
     sampleArea({left + MARGIN, tb + MARGIN, W_ - left - right - 2 * MARGIN, H_ - tb - 2 * MARGIN});
     pagePanel({W_ - right, tb + MARGIN, right - MARGIN, H_ - tb - 2 * MARGIN});
@@ -1936,3 +1944,5 @@ void SamplerUI::projectSheet() {
 #include "GenerativeDeck.inc"
 
 #include "WaveformGestures.inc"
+
+#include "MixerDeck.inc"

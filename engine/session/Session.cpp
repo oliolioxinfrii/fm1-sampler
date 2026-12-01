@@ -23,6 +23,7 @@
 #include <limits>
 #include <stdexcept>
 #include <mutex>
+#include "../dsp/MixerAnalysis.h"
 #include <thread>
 #if defined(__linux__)
 #include <fcntl.h>
@@ -53,6 +54,7 @@ struct Session::Impl {
         std::array<bool,128> latchNotes{}, latchHeld{};
         float echoSend[2]{};
         float vol = 0.8f, pan = 0.f, send[2] = {0.f, 0.f};
+        float mixGate=1.f;
         // sidechain compressor: this track is ducked by the level of track scSrc (-1 off); scEnv is this track's own level, read by the others
         int scSrc = -1; float scThrDb = -20.f, scRatio = 1.f, scEnv = 0.f, scGain = 1.f;
         std::vector<Note> pending;   // notes of this block (without the arpeggiator)
@@ -180,6 +182,17 @@ struct Session::Impl {
     Reverb reverb; TapeDelay delay;
     EchoReturns echoReturns;
     float masterVol = 0.9f, ret[2] = {0.35f, 0.7f};
+    std::atomic<float> masterRequested{.9f};
+    unsigned muteMask=0,soloMask=0;
+    std::atomic<bool> mixerAnalysis{false};
+    std::array<mixer::History,mixer::Channels> mixerHistory;
+    std::atomic<float> mixerPeak[mixer::Channels][2]{};
+    std::atomic<float> mixerOver{0};
+    void captureMix(int ch,const float* p,int n,bool capture){
+        float peak[2]={};if(p)for(int i=0;i<n;++i)for(int k=0;k<2;++k)peak[k]=std::max(peak[k],std::fabs(p[2*i+k]));
+        for(int k=0;k<2;++k)mixerPeak[ch][k].store(std::max(peak[k],mixerPeak[ch][k].load(std::memory_order_relaxed)*std::exp(-float(n)/(.12f*sr))),std::memory_order_relaxed);
+        if(capture)mixerHistory[ch].push(p,n);
+    }
     int loopSrc = 1;   // what the loop records: 0 microphone, 1 the track's sound
 
     bool playing = false;
@@ -541,11 +554,12 @@ struct Session::Impl {
                 stretchGains[i] = stretchMix;
             } else { stretchMix = 0.f; stretchGains[i] = 0.f; stretchHeads.reset(); }
         }
+        const bool capture=mixerAnalysis.load(std::memory_order_relaxed);
         bool anyEvents;
         std::vector<Arp::Ev> evs;
         for (int ti = 0; ti < kTracks; ti++) {
             Track& t = *tracks[(size_t)ti];
-            if (!genEnabled && !t.sampler && !t.clipHas && !t.clipRec && t.pending.empty()) { t.peak.store(t.peak.load() * 0.9f); t.scEnv *= 0.8f; t.scGain = 1.f; a_voiceN[ti].store(0); t.publishScope(nullptr,0); continue; }
+            if (!genEnabled && !t.sampler && !t.clipHas && !t.clipRec && t.pending.empty()) { t.peak.store(t.peak.load() * 0.9f); t.scEnv *= 0.8f; t.scGain = 1.f; a_voiceN[ti].store(0); t.publishScope(nullptr,0); captureMix(ti,nullptr,n,capture); continue; }
             std::fill(bus.begin(), bus.begin() + n * 2, 0.f);
             // LFO: one value per block (about 170 Hz)
             float lfoGain = 1.f, lfoPan = 0.f, bend = 0.f; bool filterOn = false;
@@ -666,15 +680,20 @@ struct Session::Impl {
             const float ang = (clampf(t.pan + lfoPan, -1.f, 1.f) * 0.5f + 0.5f) * 1.5707963f;
             const float gl = g * std::cos(ang) * 1.4142f, gr = g * std::sin(ang) * 1.4142f;
             float pk = 0.f;
+            const float gate=((muteMask&(1u<<ti))||(soloMask&&!(soloMask&(1u<<ti))))?0.f:1.f;
+            const float gateStep=1.f/std::max(1,sr/200);
             for (int i = 0; i < n; i++) {
+                t.mixGate+=std::clamp(gate-t.mixGate,-gateStep,gateStep);
                 const float sc = scFrom + (t.scGain - scFrom) * (float)(i + 1) / n;
-                const float l = bus[2 * i] * gl * sc, r = bus[2 * i + 1] * gr * sc;
+                const float l = bus[2 * i] * gl * sc*t.mixGate, r = bus[2 * i + 1] * gr * sc*t.mixGate;
+                bus[2*i]=l;bus[2*i+1]=r;
                 out[2 * i] += l; out[2 * i + 1] += r;
                 for (int sd = 0; sd < 2; sd++) if (t.send[sd] > 0.f) { sendBus[sd][2 * i] += l * t.send[sd]; sendBus[sd][2 * i + 1] += r * t.send[sd]; }
                 for (int sd = 0; sd < 2; ++sd) if (t.echoSend[sd] > 0.f) { echoBus[sd][2*i] += l*t.echoSend[sd]; echoBus[sd][2*i+1] += r*t.echoSend[sd]; }
                 pk = std::max(pk, std::max(std::fabs(l), std::fabs(r)));
             }
             t.peak.store(std::max(pk, t.peak.load() * 0.92f));
+            captureMix(ti,bus.data(),n,capture);
         }
         (void)anyEvents;
         if (freeRec && freeBuf.size() >= freeBase + (size_t)n * 2) {
@@ -685,13 +704,16 @@ struct Session::Impl {
             }
         }
         a_clipPos.store(loopSamples > 0 ? (float)(tapePos / loopSamples) : 0.f);
+        if(capture)std::copy(out,out+2*n,tmp.begin());
         reverb.process(sendBus[0].data(), wet.data(), n);
         for (int i = 0; i < n * 2; i++) out[i] += wet[(size_t)i] * ret[0];
         delay.process(sendBus[1].data(), wet.data(), n);
         for (int i = 0; i < n * 2; i++) out[i] += wet[(size_t)i] * ret[1];
         echoReturns.process(echoBus[0].data(), echoBus[1].data(), out, n);
-        float mp = 0.f;
-        for (int i = 0; i < n * 2; i++) { const float v = std::tanh(out[i] * masterVol); out[i] = v; mp = std::max(mp, std::fabs(v)); }
+        if(capture){for(int i=0;i<2*n;++i)tmp[i]=out[i]-tmp[i];captureMix(8,tmp.data(),n,true);}
+        float mp = 0.f,over=0.f;
+        for (int i = 0; i < n * 2; i++) { const float pre=out[i]*masterVol;over=std::max(over,std::fabs(pre));const float v = std::tanh(pre); out[i] = v; mp = std::max(mp, std::fabs(v)); }
+        mixerOver.store(std::max(over,mixerOver.load()*std::exp(-float(n)/(.3f*sr))));captureMix(9,out,n,capture);
         a_master.store(std::max(mp, a_master.load() * 0.92f));
         if(outputTake){
             const size_t count=std::min<size_t>(2*n,size_t(sr)*360-outputTake->size());
@@ -910,7 +932,11 @@ void Session::setSidechain(int t, int src, float thresholdDb, float ratio) {
     if (t >= 0 && t < kTracks) d->post([=] { auto& tr = *d->tracks[(size_t)t]; tr.scSrc = (src >= 0 && src < kTracks) ? src : -1; tr.scThrDb = clampf(thresholdDb, -60.f, 0.f); tr.scRatio = clampf(ratio, 1.f, 40.f); if (tr.scSrc < 0) tr.scGain = 1.f; });
 }
 void Session::setSend(int t, int w, float l) { if (t >= 0 && t < kTracks && (w == 0 || w == 1)) d->post([=] { d->tracks[(size_t)t]->send[w] = clampf(l, 0.f, 1.f); }); }
-void Session::setMasterVolume(float v) { d->post([=] { d->masterVol = clampf(v, 0.f, 1.5f); }); }
+void Session::setMasterVolume(float v) { v=clampf(v,0.f,1.5f);d->masterRequested.store(v);d->post([=] { d->masterVol = v; }); }
+float Session::masterVolume()const{return d->masterRequested.load();}
+void Session::setMixerStates(unsigned mute,unsigned solo){d->post([=]{d->muteMask=mute&255;d->soloMask=solo&255;});}
+void Session::setMixerAnalysis(bool on){d->mixerAnalysis.store(on);}
+bool Session::mixerSamples(int ch,float* dst)const{return ch>=0&&ch<mixer::Channels&&dst&&d->mixerHistory[ch].read(dst);}
 void Session::setReverb(float size) { d->post([=] { d->reverb.setSize(size); }); }
 void Session::setDelay(float sec, float fb) { d->post([=] { d->delay.setTime(sec); d->delay.setFeedback(fb); }); }
 void Session::setRetLevel(int w, float v) { d->post([=] { d->ret[w & 1] = clampf(v, 0.f, 1.5f); }); }
@@ -1094,7 +1120,7 @@ bool Session::loadProjectLoops(const std::string& directory){
         d->scrubActive=d->scrubTail=false;d->freeRec=d->freeArmed=false;d->a_free=d->a_freeArmed=false;
         d->loopSamples=l->frames;d->a_loop=l->frames;d->loopBars=l->bars;d->a_bars=l->bars;
         d->tempoRate=l->tempoRate;d->a_tempoRate=l->tempoRate;d->bpm=l->bpm;d->a_bpm=l->bpm;
-        d->tapeSpeed=l->speed;d->masterVol=l->master;d->tempoStretch=l->stretch!=0;d->a_tempoStretch=d->tempoStretch;
+        d->tapeSpeed=l->speed;d->masterVol=l->master;d->masterRequested.store(l->master);d->tempoStretch=l->stretch!=0;d->a_tempoStretch=d->tempoStretch;
         d->pos=d->tapePos=0;d->a_clipPos=0;d->stretchHeads.reset();d->stretchMix=0;
         for(int t=0;t<kTracks;++t){auto& tr=*d->tracks[t];d->releaseAll(tr);tr.clip.swap(l->clips[t]);tr.clipHas=!tr.clip.empty();tr.clipRec=tr.recPrevOk=false;}
         d->job([l]{}); // old clip allocations released on the worker
@@ -1226,6 +1252,7 @@ int Session::insertScope(int track,float* mid,float* side,int maxPoints) const {
 int Session::sampleRate() const { return d->sr; }
 Session::Status Session::status() const {
     Status s{};
+    for(int i=0;i<kTracks+2;++i)for(int ch=0;ch<2;++ch)s.mixerPeak[i][ch]=d->mixerPeak[i][ch].load();s.mixerOver=d->mixerOver.load();
     s.playing = d->a_playing; s.pos = d->a_pos; s.loopSamples = d->a_loop;
     s.bpm = d->a_bpm; s.loopBars = d->a_bars; s.tempoStretch = d->a_tempoStretch; s.tempoRate = d->a_tempoRate; s.master_peak = d->a_master; s.cpu_permille = d->a_cpu;
     const uint32_t cm = d->a_clip_mask, rm = d->a_cliprec_mask;

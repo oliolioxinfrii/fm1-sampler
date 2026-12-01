@@ -1,4 +1,5 @@
 #include "SamplerApp.h"
+#include "../dsp/MixerAnalysis.h"
 #include "../ui/Theme.h"
 #include "../ui/SamplerUI.h"
 #include "../ui/SurfaceArt.h"
@@ -344,7 +345,30 @@ SamplerApp::Knob SamplerApp::choice(const char* name, int* v, std::vector<std::s
     return k;
 }
 
-SamplerApp::Knobs SamplerApp::knobs() { return knobs(page_); }
+void SamplerApp::applyMixerStates(){unsigned m=0,s=0;for(int i=0;i<kTracks;++i){if(mixStates_[i]==1)m|=1u<<i;if(mixStates_[i]==2)s|=1u<<i;}s_.setMixerStates(m,s);}
+bool SamplerApp::mixerAudible(int t)const{bool solo=std::find(mixStates_.begin(),mixStates_.end(),2)!=mixStates_.end();return mixStates_[t]!=1&&(!solo||mixStates_[t]==2);}
+void SamplerApp::setMixerState(int t,int state){if(t<0||t>=kTracks)return;mixStates_[t]=std::clamp(state,0,2);applyMixerStates();}
+void SamplerApp::setMixerOpen(bool on){
+    if(on==mixerOpen_)return;
+    if(on&&fieldMode_){say("EXIT FIELD FIRST");return;}
+    mixerOpen_=on;s_.setMixerAnalysis(on);motion_={};
+    pending_.clear();pendingBytes_=0;surfaceLast_.clear();surfaceDataContext_=-1;surfaceDataAt_=0;
+    needClear_=true;lastHeroLayout_=-1;genTileSig_.fill(~0ull);lastLed_=~0ull;
+}
+SamplerApp::Knobs SamplerApp::mixerKnobs(){
+    Knobs k;int t=track_;auto& x=ts_[t];
+    k[0]=cont("LEVEL",&x.vol,[](float v){return pct(v);},[=]{applyMix(t);},.01f);
+    k[1]=cont("PAN",&x.pan,[](float v){int p=int(std::lround((v-.5f)*200));return p==0?std::string("C"):fmt("%s%d",p<0?"L":"R",std::abs(p));},[=]{applyMix(t);},.005f);
+    k[2]=cont("DELAY SEND",&x.echoDelay,[](float v){return pct(v);},[=]{editEchoFx(t);},.01f);
+    k[3]=cont("ROOM SEND",&x.echoRoom,[](float v){return pct(v);},[=]{editEchoFx(t);},.01f);
+    return k;
+}
+std::vector<uint8_t> SamplerApp::mixerSurfaceData()const{
+    std::vector<uint8_t> d;d.reserve(35);auto q=[](float v){return uint8_t(std::lround(cl(v)*127));};
+    for(int t=0;t<kTracks;++t){for(int ch=0;ch<2;++ch)d.push_back(q((20*std::log10(std::max(1e-6f,st_.mixerPeak[t][ch]))+60)/60));d.push_back(q(ts_[t].pan));d.push_back(uint8_t(mixStates_[t]?mixStates_[t]:!mixerAudible(t)?3:0));d.push_back(q(ts_[t].vol));}
+    d.push_back(q(mixerMaster()));d.push_back(st_.mixerOver>1?1:0);return d;
+}
+SamplerApp::Knobs SamplerApp::knobs() { return mixerOpen_?mixerKnobs():knobs(page_); }
 SamplerApp::Knobs SamplerApp::knobs(Page p) {
     if(genDeck_){
         if(p==P_HOME||p==P_ECHO||p==P_GRAIN||p==P_MOTION){int save=gen().page;gen().page=p==P_HOME?0:p==P_ECHO?1:p==P_GRAIN?2:3;auto k=genKnobs();gen().page=save;return k;}
@@ -651,7 +675,7 @@ void SamplerApp::onMidi(const uint8_t* m, size_t n, uint32_t eventMs) {
     else if (ch == 0 && type == 0xb0) {
         if (a >= 16 && a < 23) encoder(a - 16, b - 64, eventMs);
         else if (a == 7) knobMsb_ = b;
-        else if (a == 39) s_.setMasterVolume(((knobMsb_ << 3) | (b >> 4)) / 1023.f * 1.2f);
+        else if (a == 39) setMixerMaster(((knobMsb_ << 3) | (b >> 4)) / 1023.f);
     }
 }
 void SamplerApp::onSysex(const uint8_t* m, size_t n) {
@@ -727,6 +751,7 @@ void SamplerApp::fieldFeedback(const std::string& summary,uint32_t leds,const st
 }
 void SamplerApp::setFieldMode(bool on) {
     if(on==fieldMode_)return;
+    if(on&&mixerOpen_)setMixerOpen(false);
     if(on&&(nativeFileSaving_||recordingNow()||mic_!=0||outputRecordState()==1||outputRecordState()==2)){
         say("STOP RECORDING FIRST");return;
     }
@@ -746,6 +771,20 @@ void SamplerApp::button(int b, bool down) {
     const bool wasHeld = (held_ & (1u << b)) != 0;
     lastLed_ = ~0ull;   // the firmware's own LED handling must not win: the active page stays lit, the others go dark
     if (down) { held_ |= 1u << b; if(!wasHeld) motion_={}; } else held_ &= ~(1u << b);
+    if(b==OCT_DOWN||b==OCT_UP){
+        int i=b==OCT_UP?1:0;
+        if(down&&!wasHeld){octAt_[i]=nowMs_;octLong_[i]=false;}
+        else if(!down&&wasHeld&&!octLong_[i]){
+            if(!fieldMode_){if(genDeck_)genHarmonic(2,i?1:-1);else{scale_.octave=std::clamp(scale_.octave+(i?1:-1),-3,3);fwDirty_=true;}}
+        }
+        return;
+    }
+    if(mixerOpen_&&b!=GLO){
+        if(b==PLAY&&down&&!wasHeld)transportPlay();
+        else if(b==REC&&down&&!wasHeld)loopRecord();
+        // Other page navigation is deliberately suspended until GLO exits.
+        return;
+    }
     if(fieldMode_){
         if(b==HOME||b==GLO||b==REC){
             if(down&&!wasHeld){
@@ -773,8 +812,7 @@ void SamplerApp::button(int b, bool down) {
     if(b==GLO){
         if(down&&!wasHeld){gloAt_=nowMs_;gloLong_=false;}
         else if(!down&&wasHeld&&!gloLong_){
-            if(genDeck_&&!editor_)genHarmonic(0,1);
-            else page_=P_KEY;
+            if(!mixerOpen_){if(genDeck_&&!editor_)genHarmonic(0,1);else page_=P_KEY;}
         }
         return;
     }
@@ -814,6 +852,7 @@ SamplerApp::~SamplerApp() = default;
 
 void SamplerApp::encoder(int i, int delta, uint32_t eventMs) {
     if (!delta || i < 0 || i > 6) return;
+    if(mixerOpen_){if(i==0)selectTrack(track_+delta);else if(i==1)setMixerMaster(mixerMaster()+delta*.01f);else if(i==6)setMixerState(track_,std::clamp(mixerState(track_)+(delta>0?1:-1),0,2));else{auto k=mixerKnobs();if(k[i-2].step)k[i-2].step(delta);}return;}
     if(fieldMode_){
         if(i>=2&&i<=5){
             auto& m=motion_[i-2];const int sign=delta>0?1:-1,detents=std::abs(delta);
@@ -898,8 +937,9 @@ void SamplerApp::tick(uint32_t now) {
         else setEditor(true);
     }
     if ((held_ & (1u << GLO)) && !gloLong_ && now - gloAt_ >= 600) {
-        setLight(!theme::light); gloLong_ = true; if(fieldMode_)fieldEvent(200,theme::light?1:0);
+        gloLong_=true;setMixerOpen(!mixerOpen_);
     }
+    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600){octLong_[i]=true;setLight(!theme::light);if(fieldMode_)fieldEvent(200,theme::light?1:0);}
     if (fwDirty_) { fwDirty_ = false; if(genDeck_){genOctAck_=false;genOctSentAt_=now;} sysex(6, {7, (uint8_t)(genDeck_?0:scale_.root), (uint8_t)(genDeck_?gen().config.octave-1:scale_.octave + 3), (uint8_t)(genDeck_?0:scale_.mode)}, true); }
     if (repaintAt_ && now >= repaintAt_) { repaintAt_ = 0; needClear_ = true; }
     st_ = s_.status();
@@ -1029,7 +1069,8 @@ void SamplerApp::leds() {
         std::vector<uint8_t> p(6);for(int i=0;i<6;i++)p[i]=uint8_t(m>>(7*i)&127);
         sysex(1,p,true,900);return;
     }
-    if(genDeck_){
+    if(mixerOpen_){m=1ull<<GLO;if(genDeck_?gen().running:st_.playing)m|=1ull<<PLAY;if(genDeck_?outputRecordState()==1:st_.freeRecording||st_.track_clip_rec[track_])m|=1ull<<REC;}
+    else if(genDeck_){
         constexpr int btn[]={HOME,SAVE,ARP,SEQ};
         m|=1ull<<(editor_?(page_==P_ENV?ENV:page_==P_LFO?LFO:fxPage(page_)?FX:page_==P_ARP?ARP:page_==P_MIX?EDIT:page_==P_SAVE?SAVE:page_==P_KEY?GLO:page_==P_ETAPE||page_==P_EMIX?SEQ:HOME):btn[gen().page]);
         if(outputRecordState()==1?blinkFast:true)m|=1ull<<REC;
@@ -1044,7 +1085,7 @@ void SamplerApp::leds() {
         sysex(1,p,true,900);return;
     }
     static const int pageBtn[] = {HOME, FX, ENV, LFO, ARP, SEQ, EDIT, GLO, SAVE, SEL, SEL, HOME, FX, FX, FX, SEQ, SEQ, HOME, HOME};
-    m |= 1ull << pageBtn[page_];
+    m |= 1ull << (mixerOpen_?GLO:pageBtn[page_]);
     if (st_.playing) m |= 1ull << PLAY;
     if (st_.freeRecording || st_.track_clip_rec[track_] || mic_ == 2) { if (blinkFast) m |= 1ull << REC; }
     else if (st_.freeArmed || mic_ == 1) { if (blinkSlow) m |= 1ull << REC; }
@@ -1174,6 +1215,7 @@ void SamplerApp::drawField(){
 // Layout (240x240): track tags, page and state, sample name, a 60 px picture that depends on the page, the loop strip, four knobs, a hint.
 void SamplerApp::draw(uint32_t now) {
     if ((int)theme::light != lastLight_) { lastLight_ = theme::light; setPalette(theme::light); needClear_ = true; }
+    if(mixerOpen_){drawLegacyMixer();return;}
     if(fieldMode_){drawField();return;}
     if(genDeck_&&!editor_){drawGenerator(now);return;}
     const bool waveform=!genDeck_&&(mic_==1||mic_==2||page_==P_HOME);
@@ -1441,3 +1483,14 @@ void SamplerApp::hero(uint32_t now, const Knobs& k) {
 #include "ProjectFiles.inc"
 
 #include "SurfaceState.inc"
+
+void SamplerApp::drawLegacyMixer(){
+    const auto data=mixerSurfaceData();uint16_t bg=rgb565(theme::WELL),fg=rgb565(theme::WELL_TEXT),grid=rgb565(theme::GRID);
+    if(needClear_){clear(bg);std::fill(cells_.begin(),cells_.end(),SurfaceCell());std::fill(rects_.begin(),rects_.end(),~0ull);}
+    drawText(0,9,5,2,fg,bg,"MIXER",7);drawText(1,135,6,1,fg,bg,"MASTER "+pct(mixerMaster()),16);
+    for(int i=0;i<8;++i){int x=9+i*28;auto c=rgb565(mixer::hue[i]);drawText(10+i,x+5,37,2,fg,rgb565(mixer::face[i]),std::to_string(i+1),1);
+        for(int ch=0;ch<2;++ch){int h=78*data[5*i+ch]/127;rect(100+i*4+ch*2,x+2+ch*11,68,8,80-h,grid);rect(101+i*4+ch*2,x+2+ch*11,148-h,8,h,c);}
+        drawText(30+i,x,164,1,c,bg,i==track_?"SEL":data[5*i+3]==1?"M":data[5*i+3]==2?"S":data[5*i+3]==3?"-":std::to_string(int(ts_[i].vol*100)),3);}
+    auto k=mixerKnobs();for(int i=0;i<4;++i){drawText(50+i,10+i*55,191,1,fg,bg,i==0?"LEVEL":i==1?"PAN":i==2?"DELAY":"ROOM",6);drawText(60+i,10+i*55,207,1,rgb565(mixer::hue[track_]),bg,k[i].value,7);}
+    needClear_=false;
+}

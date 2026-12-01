@@ -101,6 +101,14 @@ public:
 
     void setEditor(bool on);
     void setLight(bool on);
+    bool mixerOpen()const{return mixerOpen_;}
+    void setMixerOpen(bool on);
+    Knobs mixerKnobs();
+    int mixerState(int t)const{return mixStates_[t];}
+    bool mixerAudible(int t)const;
+    void setMixerState(int t,int state);
+    float mixerMaster()const{return s_.masterVolume()/1.2f;}
+    void setMixerMaster(float v){s_.setMasterVolume(std::max(0.f,std::min(1.f,v))*1.2f);}
     void gotoPage(Page p);
     static const char* pageName(Page p);
     int track() const { return track_; }
@@ -244,6 +252,12 @@ private:
     bool recLong_=false;uint32_t recAt_=0;
     bool genDeck_=false;
     bool fieldMode_=false,fieldHubSelected_=false;
+    bool mixerOpen_=false;
+    std::array<int,kTracks> mixStates_{};
+    uint32_t octAt_[2]{};bool octLong_[2]{};
+    void applyMixerStates();
+    std::vector<uint8_t> mixerSurfaceData()const;
+    void drawLegacyMixer();
     std::array<uint8_t,36*21> fieldPixels_{};
     std::array<uint64_t,28> fieldTileSig_{};
     int fieldTileCursor_=0;

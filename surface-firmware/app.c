@@ -79,7 +79,7 @@ static void sv_read_knob(SParam *k,const uint8_t *p){
     sv_read_text(k->name,p+5,SV_NAME);sv_read_text(k->value,p+5+SV_NAME,SV_VALUE);
 }
 static void sv_state(const uint8_t *p,unsigned n){
-    if(n!=SV_STATE_BYTES||p[0]>1||p[6]>SV_FIELD||p[7]>=8||p[8]>=SV_PAGES||p[9]>5||p[10]>2||p[17]>SV_FIELD_MAP)return;
+    if(n!=SV_STATE_BYTES||p[0]>1||p[6]>SV_FIELD||p[7]>=8||p[8]>=SV_PAGES||p[9]>5||p[10]>2||p[17]>SV_MIX_METERS)return;
     unsigned mode=p[6],track=p[7],page=p[8],ctx=sv_read14(p+1);
     if(ctx!=sv_context(mode,track,page,p[9])||(mode==SV_FIELD&&(track||page>10)))return;
     SPage *cache=mode==SV_FIELD?&sv_field_cache[page]:&sv_cache[mode][track][page];
@@ -111,7 +111,7 @@ static void sv_state(const uint8_t *p,unsigned n){
 static void sv_chunk(const uint8_t *p,unsigned n){
     if(n<9)return;
     unsigned ctx=sv_read14(p),gen=sv_read14(p+2),kind=p[4],total=sv_read14(p+5),off=sv_read14(p+7),len=n-9;
-    if(!total||total>SV_DATA_MAX||kind<SV_WAVE||kind>SV_FIELD_MAP||off>=total||off%SV_CHUNK||len!=(total-off>SV_CHUNK?SV_CHUNK:total-off))return;
+    if(!total||total>SV_DATA_MAX||kind<SV_WAVE||kind>SV_MIX_METERS||off>=total||off%SV_CHUNK||len!=(total-off>SV_CHUNK?SV_CHUNK:total-off))return;
     if(sv_ready&&(ctx!=ss.context||gen!=ss.generation||kind!=ss.kind))return;
     if(ctx!=sv_stage_ctx||gen!=sv_stage_gen||kind!=sv_stage_kind||total!=sv_stage_len){
         sv_stage_ctx=ctx;sv_stage_gen=gen;sv_stage_kind=kind;sv_stage_len=total;sv_stage_mask=0;
@@ -180,12 +180,9 @@ static void sv_input(void){
     }
     for(unsigned i=0;i<NB;i++)if(((buttons^sv_btn)>>i)&1u){
         int down=(buttons>>i)&1u;
-        if(i==B_OCTDN||i==B_OCTUP){
-            if(down){uint8_t oct=(uint8_t)clamp((int)sv_oct+(i==B_OCTUP?1:-1),0,6);uint8_t p[]={7,sv_root,oct,sv_keymode};if(!sv_send(0x41,p,4))continue;sv_oct=oct;}
-        }else{
-            if(!sv_midi(down?0x91:0x81,sv_buttons[i],down?100:0))continue;
-            if(i!=B_PLAY){sv_nav_until=now+100;memset(sv_pending_delta,0,sizeof sv_pending_delta);}
-        }
+        // Phone disambiguates octave tap/hold, then publishes authoritative scale.
+        if(!sv_midi(down?0x91:0x81,sv_buttons[i],down?100:0))continue;
+        if(i!=B_PLAY){sv_nav_until=now+100;memset(sv_pending_delta,0,sizeof sv_pending_delta);}
         sv_btn^=1u<<i;
     }
     for(unsigned i=0;i<NE;i++){
