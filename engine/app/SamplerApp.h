@@ -260,6 +260,7 @@ private:
     std::vector<uint8_t> mixerMeterData_;
     std::array<int,kTracks> mixStates_{};
     uint32_t octAt_[2]{};bool octLong_[2]{};
+    void octaveHold(int i);
     void applyMixerStates();
     std::vector<uint8_t> mixerSurfaceData()const;
     void drawLegacyMixer();

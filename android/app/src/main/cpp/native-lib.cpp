@@ -170,7 +170,11 @@ FN(void, midiIn)(JNIEnv* env, jclass, jlong h, jbyteArray a, jint off, jint n, j
         if (s >= 0x80) { e.msg[0] = s; e.msgLen = 1; e.msgNeed = ((s & 0xf0) == 0xc0 || (s & 0xf0) == 0xd0) ? 2 : 3; continue; }
         if (e.msgLen == 0) continue;                    // a data byte without a status
         e.msg[e.msgLen++] = s;
-        if (e.msgLen == e.msgNeed) { if (e.msgNeed == 3) e.app->onMidi(e.msg, 3, (uint32_t)eventMs); e.msgLen = 1; }   // running status: the status stays
+        if (e.msgLen == e.msgNeed) { if (e.msgNeed == 3) {
+            if(((e.msg[0]&15)==1 && (e.msg[0]&0xe0)==0x80 && e.msg[1]<2)||(e.msg[0]==0xb0&&e.msg[1]==23))
+                LOG("octave RX status=%02x data=%u,%u",unsigned(e.msg[0]),unsigned(e.msg[1]),unsigned(e.msg[2]));
+            e.app->onMidi(e.msg, 3, (uint32_t)eventMs);
+        } e.msgLen = 1; }   // running status: the status stays
     }
     env->ReleaseByteArrayElements(a, d, JNI_ABORT);
 }

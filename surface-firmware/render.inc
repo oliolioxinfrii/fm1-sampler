@@ -201,8 +201,8 @@ static void sv_draw(void){
     }else if(ss.page==19&&ss.mode!=SV_FIELD){sv_mixer();
     }else if(ss.mode==SV_GENERATOR){
         sv_generator();
-        // Temporary local parameter feedback over the field while adjusting.
-        if(sv_pending(0)||sv_pending(1)||sv_pending(2)||sv_pending(3)){sv_controls(144,48);}
+        // The generative field remains unobstructed while encoders are edited.
+        // Authoritative parameter values are visible on the phone.
     }else{
         uint16_t accent=sv_ac[0];if(ss.mode==SV_FIELD){static const uint8_t color[]={0,0,3,2,2,3,1,0,1,3,1};accent=sv_ac[color[ss.page]];}
         else {static const uint8_t color[]={0,2,1,2,1,3,1,1,3,3,3,2,2,2,2,3,3,2,2};accent=ss.page==8?sv_red:ss.page==6?sv_rgb(ss.light?0xb51b79:0xffff64df):sv_ac[color[ss.page<19?ss.page:0]];}

@@ -40,6 +40,7 @@ static uint8_t sv_stage_kind,sv_stage_mask,sv_data_kind;
 static uint8_t sv_ready,sv_dirty=1,sv_seen_ping,sv_oct=3,sv_root,sv_keymode;
 static uint32_t sv_usb,sv_ping_at,sv_nav_until,sv_draw_at,sv_bands[8];
 static uint32_t sv_keys,sv_btn;
+static uint32_t sv_oct_at[2];static uint8_t sv_oct_sent[2];
 static uint16_t sv_seq;
 static SEdit sv_edits[32];
 static unsigned sv_count;
@@ -67,6 +68,7 @@ static void sv_reset_link(void){
     memset(sv_cache,0,sizeof sv_cache);memset(sv_field_cache,0,sizeof sv_field_cache);
     memset(sv_blobs,0,sizeof sv_blobs);sv_blob_clock=sv_requested_at=0;
     sv_keys=plat_keys();sv_btn=plat_buttons();
+    memset(sv_oct_sent,1,sizeof sv_oct_sent);
     for(int i=0;i<NE;i++)(void)plat_enc(i);
     plat_lights(0,0,0,0,0);sv_dirty=1;
 }
@@ -185,6 +187,12 @@ static void sv_input(void){
         if(!sv_midi(down?0x91:0x81,sv_buttons[i],down?100:0))continue;
         if(i!=B_PLAY){sv_nav_until=now+100;memset(sv_pending_delta,0,sizeof sv_pending_delta);}
         sv_btn^=1u<<i;
+        if(i==B_OCTDN||i==B_OCTUP){unsigned o=i==B_OCTUP;sv_oct_at[o]=now;sv_oct_sent[o]=!down;}
+    }
+    // Deliver a redundant explicit hold event in addition to raw edges.
+    // The phone deduplicates it against its existing hold timer.
+    for(unsigned o=0;o<2;o++)if((sv_btn&(1u<<(o?B_OCTUP:B_OCTDN)))&&!sv_oct_sent[o]&&now-sv_oct_at[o]>=600){
+        if(sv_midi(0xb0,23,o)){sv_oct_sent[o]=1;if(sv_btn&(1u<<(o?B_OCTDN:B_OCTUP)))sv_oct_sent[1-o]=1;}
     }
     for(unsigned i=0;i<NE;i++){
         int d=plat_enc(i);if(!d)continue;

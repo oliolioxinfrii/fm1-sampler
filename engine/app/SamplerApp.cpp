@@ -676,6 +676,7 @@ void SamplerApp::onMidi(const uint8_t* m, size_t n, uint32_t eventMs) {
     else if (ch == 1 && (type == 0x90 || type == 0x80)) button(a, type == 0x90 && b > 0);
     else if (ch == 0 && type == 0xb0) {
         if (a >= 16 && a < 23) encoder(a - 16, b - 64, eventMs);
+        else if (a == 23 && b <= 1) octaveHold(b); // explicit native-surface long gesture
         else if (a == 7) knobMsb_ = b;
         else if (a == 39) setMixerMaster(((knobMsb_ << 3) | (b >> 4)) / 1023.f);
     }
@@ -767,6 +768,16 @@ void SamplerApp::setFieldMode(bool on) {
     pending_.clear();pendingBytes_=0;needClear_=true;lastHeroLayout_=-1;
     lastLed_=~0ull;repaintAt_=0;fwDirty_=true;
     if(!on)refreshLibrary();
+}
+void SamplerApp::octaveHold(int i){
+    if(i<0||i>1)return;
+    // Explicit firmware gesture and legacy held-edge timer converge here.
+    // Suppress duplicate toggles while the same physical press is active.
+    if((held_&(1u<<i))&&octLong_[i])return;
+    octLong_[i]=true;
+    if(held_&(1u<<(1-i)))octLong_[1-i]=true;
+    setLight(!theme::light);needClear_=true;surfaceLast_.clear();
+    if(fieldMode_)fieldEvent(200,theme::light?1:0);
 }
 void SamplerApp::button(int b, bool down) {
     if (b < 0 || b > REC) return;
@@ -944,7 +955,7 @@ void SamplerApp::tick(uint32_t now) {
     if ((held_ & (1u << GLO)) && !gloLong_ && now - gloAt_ >= 600) {
         gloLong_=true;setMixerOpen(!mixerOpen_);
     }
-    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600){octLong_[i]=true;if(held_&(1u<<(1-i)))octLong_[1-i]=true;setLight(!theme::light);needClear_=true;surfaceLast_.clear();if(fieldMode_)fieldEvent(200,theme::light?1:0);}
+    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600)octaveHold(i);
     if (fwDirty_) { fwDirty_ = false; if(genDeck_){genOctAck_=false;genOctSentAt_=now;} sysex(6, {7, (uint8_t)(genDeck_?0:scale_.root), (uint8_t)(genDeck_?gen().config.octave-1:scale_.octave + 3), (uint8_t)(genDeck_?0:scale_.mode)}, true); }
     if (repaintAt_ && now >= repaintAt_) { repaintAt_ = 0; needClear_ = true; }
     st_ = s_.status();

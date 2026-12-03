@@ -420,7 +420,7 @@ void SamplerUI::frame(uint32_t now) {
     waveRect_={};fieldRect_={};waveTrack_=-1;
     rrect({0, 0, W_, H_}, 0, BG);
     if(app_.mixerOpen()){
-        if(!mixerWasOpen_){mixerAt_=0;mixerHeld_=mixerMenu_=false;for(auto& a:mixerPower_)for(auto& b:a)std::fill(b,b+mixer::Bins,0.f);}
+        if(!mixerWasOpen_){mixerAt_=mixerMeterAt_=mixerMeterReadAt_=0;mixerHeld_=mixerMenu_=mixerPeakSeen_=mixerOverShown_=false;for(auto& m:mixerMeters_)m.reset();std::fill(mixerMeterRead_,mixerMeterRead_+3,0.f);for(auto& a:mixerPower_)for(auto& b:a)std::fill(b,b+mixer::Bins,0.f);}
         mixerWasOpen_=true;sheetOpen_=projectOpen_=false;genSelector_=-1;
         const float scale=std::min(W_/960.f,H_/450.f),oy=(H_-450*scale)*.5f;const size_t first=ops_.size();mixerDeck();scaleStudy(scale,0,oy,first,0,W_/(960*scale));return;
     }

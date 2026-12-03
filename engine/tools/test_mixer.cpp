@@ -22,11 +22,13 @@ int main(){
     float lev[8]={.8f,.5f,0,0,0,0,0,0};assert(optical(0,lev)==0&&optical(4,lev)==0);assert((optical(1,lev)&0xffffff)==(hue[0]&0xffffff));assert(optical(1,lev)==optical(5,lev));assert(optical(3,lev)!=optical(1,lev));
     assert((optical(3,lev)>>24)==unsigned(std::lround(255*.88*.8)));
     float dense[8]={1,1,1,1,1,1,1,1};
-    assert(adaptiveOptical(7,dense,0)==optical(7,dense));
-    assert(adaptiveOptical(31,dense,0)!=optical(31,dense));
-    assert((adaptiveOptical(31,dense,0)>>24)==(optical(31,dense)>>24));
-    assert(adaptiveOptical(31,dense,0)!=adaptiveOptical(31,dense,4));
-    assert(adaptiveOptical(0,dense,0)==0);
+    assert(adaptiveOptical(7,dense)==optical(7,dense));
+    assert(adaptiveOptical(31,dense)!=optical(31,dense));
+    assert((adaptiveOptical(31,dense)>>24)==(optical(31,dense)>>24));
+    assert(adaptiveOptical(0,dense)==0);
+    PeakAverage avg;for(int i=0;i<10;++i)avg.push(.5f);assert(std::abs(avg.value()-.5f)<1e-6f);
+    avg.push(1.5f);assert(std::abs(avg.value()-.6f)<1e-6f);
+    for(int i=0;i<10;++i)avg.push(0);assert(avg.value()<1e-6f);
     auto root=std::filesystem::temp_directory_path()/("fm1-mixer-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(root);
     auto file=(root/"tone.wav").string();assert(writeWav16(file,pcm,44100));
     {
@@ -56,6 +58,9 @@ int main(){
         hold(SamplerApp::GLO);assert(app.mixerOpen());const bool light=app.lightTheme();const int octave=app.scale().octave;
         hold(SamplerApp::OCT_DOWN);assert(app.mixerOpen()&&app.lightTheme()!=light&&app.scale().octave==octave);
         hold(SamplerApp::OCT_UP);assert(app.mixerOpen()&&app.lightTheme()==light&&app.scale().octave==octave);
+        uint8_t od[]={0x91,uint8_t(SamplerApp::OCT_DOWN),100},ou[]={0x81,uint8_t(SamplerApp::OCT_DOWN),0},gesture[]={0xb0,23,0};
+        app.onMidi(od,3);run(110);assert(app.lightTheme()!=light);app.onMidi(gesture,3);assert(app.lightTheme()!=light);app.onMidi(ou,3);run(1);
+        app.onMidi(od,3);app.onMidi(gesture,3);run(110);assert(app.lightTheme()==light);app.onMidi(ou,3);run(1);
         hold(SamplerApp::GLO);assert(!app.mixerOpen()&&app.editor()&&app.page()==SamplerApp::P_EFILTER);
     }
     std::filesystem::remove_all(root);std::puts("mixer OK");

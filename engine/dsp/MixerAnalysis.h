@@ -56,27 +56,42 @@ inline uint32_t optical(unsigned mask,const float* level){
     for(int k=0;k<3;++k)result|=uint32_t(std::lround(255*std::pow(c[k],e)))<<(16-8*k);
     return result;
 }
-// Retain the original virtual backing at sparse overlap. At high effective
-// density, blend in a local dominant-spectrum tint. The dominant channel is
-// selected by spectral height, not drawing order. Opacity remains gain-only.
-inline uint32_t adaptiveOptical(unsigned mask,const float* level,int dominant){
+// Dense overlap: soften multiplicative absorption and increase chroma
+// continuously with effective density. No spectrum wins or switches hue at
+// a crossing. The palette, track gains and set of covering tracks alone
+// determine the color. Keep the original low-density appearance and alpha.
+inline uint32_t adaptiveOptical(unsigned mask,const float* level){
     const uint32_t base=optical(mask,level);
-    if(!base||dominant<0||dominant>=8||!(mask&(1u<<dominant)))return base;
+    if(!base)return base;
     float m=0,density=0;
     for(int i=0;i<8;++i)if(mask&(1u<<i))m=std::max(m,level[i]);
     if(m<=0)return base;
-    for(int i=0;i<8;++i)if(mask&(1u<<i))density+=clamp(level[i]/m);
+    float c[3]{};
+    for(int i=0;i<8;++i)if(mask&(1u<<i)){
+        float q=clamp(level[i]/m);density+=q;
+        for(int k=0;k<3;++k)c[k]+=q*float((hue[i]>>(16-8*k))&255)/255.f;
+    }
     float t=clamp((density-3.f)/2.f);t=t*t*(3-2*t);
     if(t<=0)return base;
-    // A chromatic anchor (dominant measured spectrum) plus a mild screen
-    // lift. No channel is made opaque by a large local spectral amplitude.
+    float b[3];for(int k=0;k<3;++k)b[k]=float((base>>(16-8*k))&255)/255.f;
+    float mean=(b[0]+b[1]+b[2])/3.f;
     uint32_t result=base&0xff000000u;
     for(int k=0;k<3;++k){
-        int shift=16-8*k;float b=float((base>>shift)&255)/255.f,h=float((hue[dominant]>>shift)&255)/255.f;
-        float screen=1-(1-b)*(1-.30f*h);
-        float tint=.78f*h+.22f*screen;
-        result|=uint32_t(std::lround(255*clamp(b+.68f*t*(tint-b))))<<shift;
+        // Brighten the virtual backing by mixing in weighted palette light,
+        // then expand the original optical chroma about its mean.
+        float target=.62f*(mean+2.1f*(b[k]-mean))+.38f*c[k]/density+.055f;
+        result|=uint32_t(std::lround(255*clamp(b[k]+t*(target-b[k]))))<<(16-8*k);
     }
     return result;
 }
+// Ten samples at a nominal 100 ms cadence: average the linear peak
+// envelope, not dB and not instantaneous waveform/RMS.
+struct PeakAverage {
+    std::array<float,10> samples{};
+    unsigned pos=0,count=0;
+    float sum=0;
+    void reset(){pos=count=0;sum=0;samples.fill(0);}
+    float push(float v){v=std::max(0.f,v);sum+=v-samples[pos];samples[pos]=v;pos=(pos+1)%samples.size();if(count<samples.size())++count;return value();}
+    float value()const{return count?std::max(0.f,sum/count):0.f;}
+};
 }
