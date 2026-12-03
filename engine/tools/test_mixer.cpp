@@ -61,7 +61,20 @@ int main(){
         assert(app.mixerState(selected)==(oldState+1)%3&&std::abs(app.mixerMaster()-oldMaster)<.001f);
         ui.frame(now);ui.touch(0,846,395,now);ui.touch(2,846,395,now);
         assert(std::abs(app.mixerMaster()-.25f)<.015f&&app.mixerState(selected)==(oldState+1)%3);
-        app.setMixerMaster(oldMaster);app.setMixerState(selected,oldState);
+        app.setMixerMaster(oldMaster);
+        // PRESETS wraps in both directions and preserves combined detents.
+        auto presets=[&](int delta){uint8_t m[]={0xb0,22,uint8_t(64+delta)};app.onMidi(m,3);};
+        app.setMixerState(selected,0);
+        presets(1);assert(app.mixerState(selected)==1);
+        presets(1);assert(app.mixerState(selected)==2);
+        presets(1);assert(app.mixerState(selected)==0);
+        presets(-1);assert(app.mixerState(selected)==2);
+        presets(-2);assert(app.mixerState(selected)==0);
+        presets(4);assert(app.mixerState(selected)==1);
+        app.setMixerState(selected,oldState);
+        ui.frame(now);
+        for(const auto& op:ui.ops())if(op.type==UiOp::TEXT)
+            assert(op.text!="PRESETS KNOB"&&op.text!="ALGORITHM KNOB");
         app.setMixerOpen(false);
         auto hold=[&](int b){uint8_t down[]={0x91,uint8_t(b),100},up[]={0x81,uint8_t(b),0};app.onMidi(down,3);run(135);app.onMidi(up,3);run(1);};
         app.setEditor(false);app.gotoPage(SamplerApp::P_ENV);app.setMixerOpen(true);

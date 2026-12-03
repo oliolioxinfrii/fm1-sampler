@@ -86,7 +86,6 @@ void SamplerUI::mixerDeck(){
     bevel({680,355,260,76},SURFACE);text(687,366,10,DIM,"CHANNEL STATE");text(816,366,10,DIM,"MASTER");text(932,366,10,TEXT,num("%.0f%%",100*app_.mixerMaster()),2,true);
     button({687,382,117,26},readState(t),app_.mixerState(t)!=0,[this,t]{app_.setMixerState(t,(app_.mixerState(t)+1)%3);},10,true,color);
     bar({816,382,116,26},clamp01(app_.mixerMaster()),ACCENT,[this](float v){app_.setMixerMaster(v);});
-    text(687,420,9,DIM,"PRESETS KNOB");text(816,420,9,DIM,"ALGORITHM KNOB");
     text(20,440,9,DIM,"SELECT / TRACK "+std::to_string(t+1));
     auto db=[](float p){return p<=1e-6f?std::string("-INF"):num("%.1f",20*std::log10(p));};
     text(420,440,9,mixerOverShown_?AMBER:DIM,mixerOverShown_?"PEAK OVER":"PEAK OK",2,true);

@@ -872,7 +872,7 @@ SamplerApp::~SamplerApp() = default;
 
 void SamplerApp::encoder(int i, int delta, uint32_t eventMs) {
     if (!delta || i < 0 || i > 6) return;
-    if(mixerOpen_){if(i==0)selectTrack(track_+delta);else if(i==1)setMixerMaster(mixerMaster()+delta*.01f);else if(i==6)setMixerState(track_,std::clamp(mixerState(track_)+(delta>0?1:-1),0,2));else{auto k=mixerKnobs();if(k[i-2].step)k[i-2].step(delta);}return;}
+    if(mixerOpen_){if(i==0)selectTrack(track_+delta);else if(i==1)setMixerMaster(mixerMaster()+delta*.01f);else if(i==6)setMixerState(track_,(mixerState(track_)+delta%3+3)%3);else{auto k=mixerKnobs();if(k[i-2].step)k[i-2].step(delta);}return;}
     if(fieldMode_){
         if(i>=2&&i<=5){
             auto& m=motion_[i-2];const int sign=delta>0?1:-1,detents=std::abs(delta);
