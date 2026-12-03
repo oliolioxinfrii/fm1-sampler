@@ -30,6 +30,21 @@ jobs:
       - name: Install pinned Android SDK components
         run: |
           sdkmanager "platforms;android-34" "build-tools;34.0.0" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+      - name: Restore persistent mixer debug signing key
+        if: github.ref == 'refs/heads/feature/spectral-mixer'
+        shell: bash
+        env:
+          SAMPLER_DEBUG_KEYSTORE_B64: ${{ secrets.SAMPLER_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SAMPLER_DEBUG_KEYSTORE_B64" ]; then
+            echo "::error::Set SAMPLER_DEBUG_KEYSTORE_B64 to a persistent Android debug keystore before building the mixer branch."
+            exit 1
+          fi
+          mkdir -p "$HOME/.android"
+          umask 077
+          printf '%s' "$SAMPLER_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
       - name: Build debug APK
         working-directory: android
         run: gradle --no-daemon :app:assembleDebug --stacktrace
