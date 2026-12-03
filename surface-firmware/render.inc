@@ -178,7 +178,7 @@ static void sv_mixer(void){
     cv_rect(0,0,240,240,sv_well);uint16_t ink=sv_rgb(ss.light?0xecf4fa:0xe7f5ff),dim=sv_rgb(ss.light?0xa2b3c7:0x9f91bb);
     const int valid=sv_data_kind==SV_MIX_METERS&&sv_data_len>=42&&sv_data_ctx==ss.context; // keep last meters until new generation arrives
     sv_text(9,5,100,&FONT_B,"MIXER",ink);
-    char master[24],*p=sv_append(master,"MASTER ");sv_uint(p,valid?(sv_data[40]*100+63)/127:0);sv_append(master+strlen(master),"%");
+    char master[24],*p=sv_append(master,"MASTER ");p=sv_uint(p,valid?(sv_data[40]*100+63)/127:0);sv_append(p,"%");
     sv_text(126,8,108,&FONT_XS,master,valid&&sv_data[41]?sv_red:dim);cv_line(9,24,231,24,sv_grid);
     for(int i=0;i<8;i++){int x=9+i*28;uint16_t c=sv_rgb(hue[i]);
         if(i==ss.track){cv_rect(x-2,33,27,143,sv_grid);cv_line(x-2,33,x+24,33,c);cv_line(x-2,175,x+24,175,c);}
@@ -189,7 +189,7 @@ static void sv_mixer(void){
     }
     cv_line(9,181,231,181,sv_grid);static const char* labels[]={"LEVEL","PAN","DELAY","ROOM"};
     for(int i=0;i<4;++i){int x=10+i*55;sv_text(x,188,54,&FONT_XS,labels[i],dim);sv_text(x,204,54,&FONT_XS,ss.k[i].value,sv_rgb(hue[ss.track]));}
-    char status[32];p=sv_append(status,"TRACK ");p=sv_uint(p,ss.track+1);p=sv_append(p," / ");sv_append(p,ss.status);sv_text(73,225,160,&FONT_XS,status,dim);
+    char status[48];p=sv_append(status,"TRACK ");p=sv_uint(p,ss.track+1);p=sv_append(p," / ");sv_append(p,ss.status);sv_text(73,225,160,&FONT_XS,status,dim);
 }
 static void sv_draw(void){
     sv_colors();cv_begin(240,240,sv_bg);
