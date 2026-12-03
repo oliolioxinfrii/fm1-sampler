@@ -294,6 +294,19 @@ int app_expect(const char *what,int *got){
         }
         *got=ok;
     }
+    else if(!strcmp(what,"surface_mixer_palette")){
+        // Probe actual RGB565 canvas pixels, including the untouched dark
+        // palette. Test data provides nonzero levels for each track.
+        uint16_t bg=sv_rgb(ss.light?0xc6c9cb:0x090815);
+        uint16_t sel=sv_rgb(ss.light?0xe9e9e5:0x322747);
+        uint16_t trough=sv_rgb(ss.light?0xb1bbc4:0x322747);
+        uint16_t level=sv_rgb(ss.light?0x164bc9:0x6ba8f0);
+        *got=cv_px[0]==swap16(bg)
+          &&cv_px[35*240+8]==swap16(sel)
+          &&cv_px[70*240+11]==swap16(trough)
+          &&cv_px[140*240+13]==swap16(level)
+          &&cv_px[38*240+10]==swap16(sv_rgb(0x164bc9));
+    }
     else if(!strcmp(what,"surface_plot_color")){
         // Exercise the exact production pixel writer in the host canvas.
         const unsigned at=54*240+12;uint16_t old=cv_px[at],color=sv_rgb(0x51b8ff);
