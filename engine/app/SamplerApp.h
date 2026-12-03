@@ -254,6 +254,8 @@ private:
     bool fieldMode_=false,fieldHubSelected_=false;
     bool mixerOpen_=false;
     int mixerReturnTrack_=0;
+    bool lastHubField_=false;
+    Page lastHubPage_=P_HOME,lastDeckPage_=P_HOME;
     uint32_t mixerMeterAt_=0;
     std::vector<uint8_t> mixerMeterData_;
     std::array<int,kTracks> mixStates_{};

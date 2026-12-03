@@ -21,7 +21,9 @@ void SamplerApp::genRefresh(){
     }
 }
 void SamplerApp::setEditor(bool on){
-    if(editor_==on)return;editor_=on;
+    if(editor_==on)return;
+    if(editor_)lastHubPage_=page_;else lastDeckPage_=page_;
+    editor_=on;if(on&&!fieldMode_)lastHubField_=false;
     if(genDeck_){
         pending_.clear();pendingBytes_=0;needClear_=true;lastHeroLayout_=-1;lastLed_=~0ull;
         if(!pageAvailable(page_))page_=P_HOME;

@@ -56,4 +56,27 @@ inline uint32_t optical(unsigned mask,const float* level){
     for(int k=0;k<3;++k)result|=uint32_t(std::lround(255*std::pow(c[k],e)))<<(16-8*k);
     return result;
 }
+// Retain the original virtual backing at sparse overlap. At high effective
+// density, blend in a local dominant-spectrum tint. The dominant channel is
+// selected by spectral height, not drawing order. Opacity remains gain-only.
+inline uint32_t adaptiveOptical(unsigned mask,const float* level,int dominant){
+    const uint32_t base=optical(mask,level);
+    if(!base||dominant<0||dominant>=8||!(mask&(1u<<dominant)))return base;
+    float m=0,density=0;
+    for(int i=0;i<8;++i)if(mask&(1u<<i))m=std::max(m,level[i]);
+    if(m<=0)return base;
+    for(int i=0;i<8;++i)if(mask&(1u<<i))density+=clamp(level[i]/m);
+    float t=clamp((density-3.f)/2.f);t=t*t*(3-2*t);
+    if(t<=0)return base;
+    // A chromatic anchor (dominant measured spectrum) plus a mild screen
+    // lift. No channel is made opaque by a large local spectral amplitude.
+    uint32_t result=base&0xff000000u;
+    for(int k=0;k<3;++k){
+        int shift=16-8*k;float b=float((base>>shift)&255)/255.f,h=float((hue[dominant]>>shift)&255)/255.f;
+        float screen=1-(1-b)*(1-.30f*h);
+        float tint=.78f*h+.22f*screen;
+        result|=uint32_t(std::lround(255*clamp(b+.68f*t*(tint-b))))<<shift;
+    }
+    return result;
+}
 }

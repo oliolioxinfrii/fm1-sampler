@@ -21,6 +21,12 @@ int main(){
     fft.analyze(copy.data(),1,44100,p);assert(*std::max_element(p,p+Bins)==0);
     float lev[8]={.8f,.5f,0,0,0,0,0,0};assert(optical(0,lev)==0&&optical(4,lev)==0);assert((optical(1,lev)&0xffffff)==(hue[0]&0xffffff));assert(optical(1,lev)==optical(5,lev));assert(optical(3,lev)!=optical(1,lev));
     assert((optical(3,lev)>>24)==unsigned(std::lround(255*.88*.8)));
+    float dense[8]={1,1,1,1,1,1,1,1};
+    assert(adaptiveOptical(7,dense,0)==optical(7,dense));
+    assert(adaptiveOptical(31,dense,0)!=optical(31,dense));
+    assert((adaptiveOptical(31,dense,0)>>24)==(optical(31,dense)>>24));
+    assert(adaptiveOptical(31,dense,0)!=adaptiveOptical(31,dense,4));
+    assert(adaptiveOptical(0,dense,0)==0);
     auto root=std::filesystem::temp_directory_path()/("fm1-mixer-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));std::filesystem::create_directories(root);
     auto file=(root/"tone.wav").string();assert(writeWav16(file,pcm,44100));
     {
@@ -41,6 +47,16 @@ int main(){
         app.setMixerState(0,0);app.setMixerState(1,2);run(120);assert(s.status().mixerPeak[0][0]<.01f);
         ui.setSize(960,450,0,0);ui.frame(now);bool heading=false;for(auto& op:ui.ops())if(op.type==UiOp::TEXT&&op.text=="MIXER / STEREO SPECTRUM")heading=true;assert(heading);
         app.setMixerOpen(false);
+        auto hold=[&](int b){uint8_t down[]={0x91,uint8_t(b),100},up[]={0x81,uint8_t(b),0};app.onMidi(down,3);run(135);app.onMidi(up,3);run(1);};
+        app.setEditor(false);app.gotoPage(SamplerApp::P_ENV);app.setMixerOpen(true);
+        hold(SamplerApp::HOME);assert(!app.mixerOpen()&&app.editor()&&!app.fieldMode());
+        app.gotoPage(SamplerApp::P_EFILTER);app.setMixerOpen(true);hold(SamplerApp::REC);
+        assert(!app.mixerOpen()&&!app.editor()&&app.page()==SamplerApp::P_ENV);
+        app.setMixerOpen(true);hold(SamplerApp::HOME);assert(app.editor()&&app.page()==SamplerApp::P_EFILTER);
+        hold(SamplerApp::GLO);assert(app.mixerOpen());const bool light=app.lightTheme();const int octave=app.scale().octave;
+        hold(SamplerApp::OCT_DOWN);assert(app.mixerOpen()&&app.lightTheme()!=light&&app.scale().octave==octave);
+        hold(SamplerApp::OCT_UP);assert(app.mixerOpen()&&app.lightTheme()==light&&app.scale().octave==octave);
+        hold(SamplerApp::GLO);assert(!app.mixerOpen()&&app.editor()&&app.page()==SamplerApp::P_EFILTER);
     }
     std::filesystem::remove_all(root);std::puts("mixer OK");
 }

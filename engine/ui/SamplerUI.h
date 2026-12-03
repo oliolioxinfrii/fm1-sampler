@@ -61,7 +61,7 @@ private:
     float mixerPower_[mixer::Channels][2][mixer::Bins]{};
     uint32_t mixerAt_=0;
     int mixerPersistence_=280;
-    bool mixerHeld_=false,mixerMenu_=false,mixerWasOpen_=false,mixerMasterTrace_=false;
+    bool mixerHeld_=false,mixerMenu_=false,mixerWasOpen_=false,mixerMasterTrace_=false,mixerReturnsTrace_=true;
     void generativeDeck();
     void generativeHub(Rect r);
     void generativePhrase(Rect r);
