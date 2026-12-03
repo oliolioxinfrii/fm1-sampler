@@ -41,6 +41,9 @@ static uint8_t sv_ready,sv_dirty=1,sv_seen_ping,sv_oct=3,sv_root,sv_keymode;
 static uint32_t sv_usb,sv_ping_at,sv_nav_until,sv_draw_at,sv_bands[8];
 static uint32_t sv_keys,sv_btn;
 static uint32_t sv_oct_at[2];static uint8_t sv_oct_sent[2];
+#ifdef PLAT_HOST
+static unsigned sv_oct_taps,sv_oct_holds;
+#endif
 static uint16_t sv_seq;
 static SEdit sv_edits[32];
 static unsigned sv_count;
@@ -176,23 +179,36 @@ static void sv_input(void){
     if(usb!=sv_usb){sv_usb=usb;sv_reset_link();}
     if(sv_seen_ping&&now-sv_ping_at>3000){sv_reset_link();}
     uint32_t packet;int port;for(int i=0;i<32&&plat_midi_in(&packet,&port);i++){}
-    if(!sv_ready){sv_keys=keys;sv_btn=buttons;for(int i=0;i<NE;i++)(void)plat_enc(i);return;}
+    if(!sv_ready){sv_keys=keys;sv_btn=buttons;memset(sv_oct_sent,1,sizeof sv_oct_sent);for(int i=0;i<NE;i++)(void)plat_enc(i);return;}
     for(unsigned i=0;i<NKEYS;i++)if(((keys^sv_keys)>>i)&1u){
         int down=(keys>>i)&1u;
         if(sv_midi(down?0x90:0x80,53+i,down?100:0)){sv_keys^=1u<<i;}
     }
-    for(unsigned i=0;i<NB;i++)if(((buttons^sv_btn)>>i)&1u){
+    // OCT is a gesture, not a raw note edge. Resolve the listening interval
+    // on the physical controller, and send exactly one semantic SysEx action
+    // over the same path as the working surface heartbeat and knob edits.
+    for(unsigned o=0;o<2;o++){
+        unsigned mask=1u<<(o?B_OCTUP:B_OCTDN);
+        int down=!!(buttons&mask),was=!!(sv_btn&mask);
+        if(down&&!was){sv_btn|=mask;sv_oct_at[o]=now;sv_oct_sent[o]=0;}
+        if(!(sv_btn&mask))continue;
+        if(!sv_oct_sent[o]&&(!down||now-sv_oct_at[o]>=600)){
+            uint8_t gesture=now-sv_oct_at[o]>=600?SV_OCT_HOLD:SV_OCT_TAP;
+            uint8_t payload[]={o,gesture};
+            if(!sv_send(SV_OCTAVE,payload,2))continue;
+            sv_oct_sent[o]=1;
+#ifdef PLAT_HOST
+            if(gesture==SV_OCT_HOLD)++sv_oct_holds;else ++sv_oct_taps;
+#endif
+            if(gesture==SV_OCT_HOLD&&(buttons&(1u<<(o?B_OCTDN:B_OCTUP))))sv_oct_sent[1-o]=1;
+        }
+        if(!down)sv_btn&=~mask;
+    }
+    for(unsigned i=0;i<NB;i++)if(i!=B_OCTDN&&i!=B_OCTUP&&((buttons^sv_btn)>>i)&1u){
         int down=(buttons>>i)&1u;
-        // Phone disambiguates octave tap/hold, then publishes authoritative scale.
         if(!sv_midi(down?0x91:0x81,sv_buttons[i],down?100:0))continue;
         if(i!=B_PLAY){sv_nav_until=now+100;memset(sv_pending_delta,0,sizeof sv_pending_delta);}
         sv_btn^=1u<<i;
-        if(i==B_OCTDN||i==B_OCTUP){unsigned o=i==B_OCTUP;sv_oct_at[o]=now;sv_oct_sent[o]=!down;}
-    }
-    // Deliver a redundant explicit hold event in addition to raw edges.
-    // The phone deduplicates it against its existing hold timer.
-    for(unsigned o=0;o<2;o++)if((sv_btn&(1u<<(o?B_OCTUP:B_OCTDN)))&&!sv_oct_sent[o]&&now-sv_oct_at[o]>=600){
-        if(sv_midi(0xb0,23,o)){sv_oct_sent[o]=1;if(sv_btn&(1u<<(o?B_OCTDN:B_OCTUP)))sv_oct_sent[1-o]=1;}
     }
     for(unsigned i=0;i<NE;i++){
         int d=plat_enc(i);if(!d)continue;
@@ -239,7 +255,9 @@ void app_frame(void){
 }
 #ifdef PLAT_HOST
 int app_expect(const char *what,int *got){
-    if(!strcmp(what,"surface_ready"))*got=sv_ready;
+    if(!strcmp(what,"octave_taps"))*got=sv_oct_taps;
+    else if(!strcmp(what,"octave_holds"))*got=sv_oct_holds;
+    else if(!strcmp(what,"surface_ready"))*got=sv_ready;
     else if(!strcmp(what,"surface_mode"))*got=ss.mode;
     else if(!strcmp(what,"surface_page"))*got=ss.page;
     else if(!strcmp(what,"surface_track"))*got=ss.track;

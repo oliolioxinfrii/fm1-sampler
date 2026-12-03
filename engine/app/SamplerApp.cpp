@@ -688,6 +688,10 @@ void SamplerApp::onSysex(const uint8_t* m, size_t n) {
         if(!surfaceV2_){resetStateSurface();surfaceV2_=true;pending_.clear();pendingBytes_=0;fwDirty_=true;lastLed_=~0ull;}
         return;
     }
+    if(surfaceV2_&&m[6]==SV_OCTAVE&&n==10&&m[7]<=1&&m[8]<=SV_OCT_HOLD){
+        if(m[8]==SV_OCT_HOLD)octaveHold(m[7]);else octaveTap(m[7]);
+        return;
+    }
     if(surfaceV2_&&m[6]==SV_EDIT){surfaceEdit(m+7,n-8);return;}
     if(surfaceV2_&&m[6]==SV_REQUEST){surfaceLast_.clear();surfaceDataAt_=0;return;}
     if (m[6] == 0x41 && n >= 12) {
@@ -769,6 +773,11 @@ void SamplerApp::setFieldMode(bool on) {
     lastLed_=~0ull;repaintAt_=0;fwDirty_=true;
     if(!on)refreshLibrary();
 }
+void SamplerApp::octaveTap(int i){
+    if(i<0||i>1||fieldMode_||mixerOpen_)return;
+    if(genDeck_)genHarmonic(2,i?1:-1);
+    else{scale_.octave=std::clamp(scale_.octave+(i?1:-1),-3,3);fwDirty_=true;}
+}
 void SamplerApp::octaveHold(int i){
     if(i<0||i>1)return;
     // Explicit firmware gesture and legacy held-edge timer converge here.
@@ -788,7 +797,7 @@ void SamplerApp::button(int b, bool down) {
         int i=b==OCT_UP?1:0;
         if(down&&!wasHeld){octAt_[i]=nowMs_;octLong_[i]=false;}
         else if(!down&&wasHeld&&!octLong_[i]){
-            if(!fieldMode_&&!mixerOpen_){if(genDeck_)genHarmonic(2,i?1:-1);else{scale_.octave=std::clamp(scale_.octave+(i?1:-1),-3,3);fwDirty_=true;}}
+            if(nowMs_-octAt_[i]>=600){octaveHold(i);}else octaveTap(i);
         }
         return;
     }

@@ -161,6 +161,10 @@ FN(void, midiIn)(JNIEnv* env, jclass, jlong h, jbyteArray a, jint off, jint n, j
                 e.inSx = false;
                 if(e.sx.size()>=8&&e.sx[1]==0x7d&&e.sx[2]=='D'&&e.sx[3]=='A'&&e.sx[4]=='W'&&(e.sx[6]==SV_HELLO||e.sx[6]==0x43))
                     LOG("surface RX cmd=0x%02x bytes=%u",unsigned(e.sx[6]),unsigned(e.sx.size()));
+                if(e.sx.size()==10&&e.sx[1]==0x7d&&e.sx[2]=='D'&&e.sx[3]=='A'&&e.sx[4]=='W'&&e.sx[6]==SV_OCTAVE)
+                    LOG("octave RX gesture=%s direction=%s",e.sx[8]==SV_OCT_HOLD?"HOLD":"TAP",e.sx[7]?"UP":"DOWN");
+                if(e.sx.size()==12&&e.sx[1]==0x7d&&e.sx[2]=='D'&&e.sx[3]=='A'&&e.sx[4]=='W'&&e.sx[6]==0x41)
+                    LOG("scale RX octave=%u",unsigned(e.sx[9]));
                 e.app->onSysex(e.sx.data(), e.sx.size());
             }
             continue;
@@ -171,8 +175,10 @@ FN(void, midiIn)(JNIEnv* env, jclass, jlong h, jbyteArray a, jint off, jint n, j
         if (e.msgLen == 0) continue;                    // a data byte without a status
         e.msg[e.msgLen++] = s;
         if (e.msgLen == e.msgNeed) { if (e.msgNeed == 3) {
-            if(((e.msg[0]&15)==1 && (e.msg[0]&0xe0)==0x80 && e.msg[1]<2)||(e.msg[0]==0xb0&&e.msg[1]==23))
-                LOG("octave RX status=%02x data=%u,%u",unsigned(e.msg[0]),unsigned(e.msg[1]),unsigned(e.msg[2]));
+            if((e.msg[0]&15)==1 && (e.msg[0]&0xe0)==0x80)
+                LOG("button RX status=%02x data=%u,%u",unsigned(e.msg[0]),unsigned(e.msg[1]),unsigned(e.msg[2]));
+            if(e.msg[0]==0xb0&&e.msg[1]==23)
+                LOG("octave RX legacy hold=%u",unsigned(e.msg[2]));
             e.app->onMidi(e.msg, 3, (uint32_t)eventMs);
         } e.msgLen = 1; }   // running status: the status stays
     }

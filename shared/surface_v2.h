@@ -6,7 +6,9 @@
 #define SAMPLER_SURFACE_V2_H
 #include <stdint.h>
 #include <stddef.h>
-enum { SV_HELLO=0x44, SV_EDIT=0x45, SV_REQUEST=0x46, SV_STATE=0x20, SV_DATA=0x21 };
+enum { SV_HELLO=0x44, SV_EDIT=0x45, SV_REQUEST=0x46, SV_OCTAVE=0x47, SV_STATE=0x20, SV_DATA=0x21 };
+/* SV_OCTAVE payload: direction (0 down, 1 up), gesture (0 tap, 1 hold). */
+enum { SV_OCT_TAP=0, SV_OCT_HOLD=1 };
 enum { SV_TAPE=0, SV_GEN_HUB=1, SV_GENERATOR=2, SV_FIELD=3 };
 enum { SV_WAVE=1, SV_SPECTRUM=2, SV_NOISE=3, SV_FIELD_MAP=4, SV_MIX_METERS=5 };
 enum { SV_VALID=1, SV_CHOICE=2, SV_ACCEL=4, SV_ACTION=8 };

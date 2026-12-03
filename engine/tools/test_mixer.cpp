@@ -61,7 +61,17 @@ int main(){
         uint8_t od[]={0x91,uint8_t(SamplerApp::OCT_DOWN),100},ou[]={0x81,uint8_t(SamplerApp::OCT_DOWN),0},gesture[]={0xb0,23,0};
         app.onMidi(od,3);run(110);assert(app.lightTheme()!=light);app.onMidi(gesture,3);assert(app.lightTheme()!=light);app.onMidi(ou,3);run(1);
         app.onMidi(od,3);app.onMidi(gesture,3);run(110);assert(app.lightTheme()==light);app.onMidi(ou,3);run(1);
+        // Semantic gestures on the actual surface protocol.
+        uint8_t hello[]={0xf0,0x7d,'D','A','W',1,0x44,2,0xf7};
+        app.onSysex(hello,sizeof hello);
+        auto octGesture=[&](int dir,int kind){uint8_t m[]={0xf0,0x7d,'D','A','W',1,0x47,uint8_t(dir),uint8_t(kind),0xf7};app.onSysex(m,sizeof m);};
+        octGesture(0,1);assert(app.lightTheme()!=light&&app.scale().octave==octave);
+        octGesture(1,1);assert(app.lightTheme()==light&&app.scale().octave==octave);
+        octGesture(0,0);assert(app.scale().octave==octave);
         hold(SamplerApp::GLO);assert(!app.mixerOpen()&&app.editor()&&app.page()==SamplerApp::P_EFILTER);
+        app.setScale(3,0,0,0);
+        octGesture(1,0);assert(app.scale().octave==1&&app.lightTheme()==light);
+        octGesture(0,0);assert(app.scale().octave==0&&app.lightTheme()==light);
     }
     std::filesystem::remove_all(root);std::puts("mixer OK");
 }
