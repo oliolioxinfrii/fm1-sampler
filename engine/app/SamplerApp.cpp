@@ -676,7 +676,6 @@ void SamplerApp::onMidi(const uint8_t* m, size_t n, uint32_t eventMs) {
     else if (ch == 1 && (type == 0x90 || type == 0x80)) button(a, type == 0x90 && b > 0);
     else if (ch == 0 && type == 0xb0) {
         if (a >= 16 && a < 23) encoder(a - 16, b - 64, eventMs);
-        else if (a == 23 && b <= 1) octaveHold(b); // explicit native-surface long gesture
         else if (a == 7) knobMsb_ = b;
         else if (a == 39) setMixerMaster(((knobMsb_ << 3) | (b >> 4)) / 1023.f);
     }
@@ -689,7 +688,8 @@ void SamplerApp::onSysex(const uint8_t* m, size_t n) {
         return;
     }
     if(surfaceV2_&&m[6]==SV_OCTAVE&&n==10&&m[7]<=1&&m[8]<=SV_OCT_HOLD){
-        if(m[8]==SV_OCT_HOLD)octaveHold(m[7]);else octaveTap(m[7]);
+        // Both gestures from the previous firmware now transpose once.
+        octaveTap(m[7]);
         return;
     }
     if(surfaceV2_&&m[6]==SV_EDIT){surfaceEdit(m+7,n-8);return;}
@@ -778,13 +778,9 @@ void SamplerApp::octaveTap(int i){
     if(genDeck_)genHarmonic(2,i?1:-1);
     else{scale_.octave=std::clamp(scale_.octave+(i?1:-1),-3,3);fwDirty_=true;}
 }
-void SamplerApp::octaveHold(int i){
-    if(i<0||i>1)return;
-    // Explicit firmware gesture and legacy held-edge timer converge here.
-    // Suppress duplicate toggles while the same physical press is active.
-    if((held_&(1u<<i))&&octLong_[i])return;
-    octLong_[i]=true;
-    if(held_&(1u<<(1-i)))octLong_[1-i]=true;
+void SamplerApp::themeHold(){
+    if(saveLong_)return;
+    saveLong_=true;
     setLight(!theme::light);needClear_=true;surfaceLast_.clear();
     if(fieldMode_)fieldEvent(200,theme::light?1:0);
 }
@@ -794,10 +790,16 @@ void SamplerApp::button(int b, bool down) {
     lastLed_ = ~0ull;   // the firmware's own LED handling must not win: the active page stays lit, the others go dark
     if (down) { held_ |= 1u << b; if(!wasHeld) motion_={}; } else held_ &= ~(1u << b);
     if(b==OCT_DOWN||b==OCT_UP){
-        int i=b==OCT_UP?1:0;
-        if(down&&!wasHeld){octAt_[i]=nowMs_;octLong_[i]=false;}
-        else if(!down&&wasHeld&&!octLong_[i]){
-            if(nowMs_-octAt_[i]>=600){octaveHold(i);}else octaveTap(i);
+        if(down&&!wasHeld)octaveTap(b==OCT_UP);
+        return;
+    }
+    // SAVE follows the same press/hold/release convention as HOME.
+    if(b==SAVE){
+        if(down&&!wasHeld){saveAt_=nowMs_;saveLong_=false;}
+        else if(!down&&wasHeld&&!saveLong_){
+            if(nowMs_-saveAt_>=600)themeHold();
+            else if(fieldMode_)fieldEvent(100+SAVE,1);
+            else if(!mixerOpen_){if(genDeck_&&!editor_)genSetPage(1);else page_=P_SAVE;}
         }
         return;
     }
@@ -841,10 +843,9 @@ void SamplerApp::button(int b, bool down) {
     }
     if(genDeck_){
         if(!down||wasHeld)return;
-        if(b==OCT_DOWN||b==OCT_UP){genHarmonic(2,b==OCT_UP?1:-1);return;}
         if(!editor_){
             switch(b){
-            case SAVE:genSetPage(1);break;case ARP:genSetPage(2);break;case SEQ:genSetPage(3);break;
+            case ARP:genSetPage(2);break;case SEQ:genSetPage(3);break;
             case FX:genMotif((gen().config.motif+1)%4);break;case SEL:genPinEnds();break;case ENV:genClearPins();break;
             case LFO:genApply((gen().config.apply+1)%3);break;case EDIT:genSetMap((gen().map+1)%3);break;
             case PLAY:transportPlay();break;default:break;
@@ -852,10 +853,6 @@ void SamplerApp::button(int b, bool down) {
         }
         if(b==SEL){page_=P_ARP;return;}
         // Hub uses ordinary ENV / LFO / FX / MIX / TAPE pages.
-    }
-    if (b == SAVE) {   // only the LOOP page: saving and clearing loops lives in the phone's PROJECT menu
-        if (down) page_ = P_SAVE;
-        return;
     }
     if (!down) return;
     switch (b) {
@@ -925,7 +922,7 @@ void SamplerApp::encoder(int i, int delta, uint32_t eventMs) {
 // ---- tick ----
 void SamplerApp::releaseSurfaceKeys() {
     for (int raw = 0; raw < 128; ++raw) if (keyCount_[raw]) keyEvent(raw, false);
-    held_ = 0; homeLong_ = gloLong_ = recLong_ = false;
+    held_ = 0; homeLong_ = gloLong_ = recLong_ = saveLong_ = false;
 }
 void SamplerApp::resetSurface() {
     releaseSurfaceKeys();
@@ -964,7 +961,7 @@ void SamplerApp::tick(uint32_t now) {
     if ((held_ & (1u << GLO)) && !gloLong_ && now - gloAt_ >= 600) {
         gloLong_=true;setMixerOpen(!mixerOpen_);
     }
-    for(int i=0;i<2;++i)if((held_&(1u<<i))&&!octLong_[i]&&now-octAt_[i]>=600)octaveHold(i);
+    if((held_&(1u<<SAVE))&&!saveLong_&&now-saveAt_>=600)themeHold();
     if (fwDirty_) { fwDirty_ = false; if(genDeck_){genOctAck_=false;genOctSentAt_=now;} sysex(6, {7, (uint8_t)(genDeck_?0:scale_.root), (uint8_t)(genDeck_?gen().config.octave-1:scale_.octave + 3), (uint8_t)(genDeck_?0:scale_.mode)}, true); }
     if (repaintAt_ && now >= repaintAt_) { repaintAt_ = 0; needClear_ = true; }
     st_ = s_.status();

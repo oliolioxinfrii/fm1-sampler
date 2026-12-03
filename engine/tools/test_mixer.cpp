@@ -56,22 +56,27 @@ int main(){
         assert(!app.mixerOpen()&&!app.editor()&&app.page()==SamplerApp::P_ENV);
         app.setMixerOpen(true);hold(SamplerApp::HOME);assert(app.editor()&&app.page()==SamplerApp::P_EFILTER);
         hold(SamplerApp::GLO);assert(app.mixerOpen());const bool light=app.lightTheme();const int octave=app.scale().octave;
-        hold(SamplerApp::OCT_DOWN);assert(app.mixerOpen()&&app.lightTheme()!=light&&app.scale().octave==octave);
-        hold(SamplerApp::OCT_UP);assert(app.mixerOpen()&&app.lightTheme()==light&&app.scale().octave==octave);
-        uint8_t od[]={0x91,uint8_t(SamplerApp::OCT_DOWN),100},ou[]={0x81,uint8_t(SamplerApp::OCT_DOWN),0},gesture[]={0xb0,23,0};
-        app.onMidi(od,3);run(110);assert(app.lightTheme()!=light);app.onMidi(gesture,3);assert(app.lightTheme()!=light);app.onMidi(ou,3);run(1);
-        app.onMidi(od,3);app.onMidi(gesture,3);run(110);assert(app.lightTheme()==light);app.onMidi(ou,3);run(1);
+        uint8_t sd[]={0x91,uint8_t(SamplerApp::SAVE),100},su[]={0x81,uint8_t(SamplerApp::SAVE),0};
+        app.onMidi(sd,3);run(80);assert(app.lightTheme()==light);
+        run(30);assert(app.mixerOpen()&&app.lightTheme()!=light&&app.scale().octave==octave);
+        run(135);assert(app.lightTheme()!=light);
+        app.onMidi(su,3);run(1);assert(app.lightTheme()!=light&&app.mixerOpen());
+        hold(SamplerApp::SAVE);assert(app.mixerOpen()&&app.lightTheme()==light);
+        app.onMidi(sd,3);run(10);app.onMidi(su,3);assert(app.mixerOpen()&&app.lightTheme()==light);
+        hold(SamplerApp::OCT_DOWN);assert(app.lightTheme()==light&&app.scale().octave==octave);
         // Semantic gestures on the actual surface protocol.
         uint8_t hello[]={0xf0,0x7d,'D','A','W',1,0x44,2,0xf7};
         app.onSysex(hello,sizeof hello);
         auto octGesture=[&](int dir,int kind){uint8_t m[]={0xf0,0x7d,'D','A','W',1,0x47,uint8_t(dir),uint8_t(kind),0xf7};app.onSysex(m,sizeof m);};
-        octGesture(0,1);assert(app.lightTheme()!=light&&app.scale().octave==octave);
+        octGesture(0,1);assert(app.lightTheme()==light&&app.scale().octave==octave);
         octGesture(1,1);assert(app.lightTheme()==light&&app.scale().octave==octave);
         octGesture(0,0);assert(app.scale().octave==octave);
         hold(SamplerApp::GLO);assert(!app.mixerOpen()&&app.editor()&&app.page()==SamplerApp::P_EFILTER);
         app.setScale(3,0,0,0);
         octGesture(1,0);assert(app.scale().octave==1&&app.lightTheme()==light);
         octGesture(0,0);assert(app.scale().octave==0&&app.lightTheme()==light);
+        octGesture(1,1);assert(app.scale().octave==1&&app.lightTheme()==light);
+        app.onMidi(sd,3);run(10);assert(app.page()==SamplerApp::P_EFILTER);app.onMidi(su,3);assert(app.page()==SamplerApp::P_SAVE);
     }
     std::filesystem::remove_all(root);std::puts("mixer OK");
 }

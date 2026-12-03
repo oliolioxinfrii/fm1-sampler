@@ -67,9 +67,9 @@ int main() {
       run(0.8); CHECK(app.mixerOpen(), "GLO hold toggles only once");
       app.onMidi(gu, 3);app.onMidi(gd, 3);run(1.0);app.onMidi(gu, 3);
       CHECK(!app.mixerOpen()&&app.page()==SamplerApp::P_EFILTER,"second GLO hold restores page");
-      const int oct=app.scale().octave;uint8_t od[]={0x91,(uint8_t)SamplerApp::OCT_UP,100},ou[]={0x81,(uint8_t)SamplerApp::OCT_UP,0};
-      app.onMidi(od,3);run(1.0);app.onMidi(ou,3);CHECK(theme::light!=initialLight&&app.scale().octave==oct,"OCT hold toggles theme without transposing");
-      app.onMidi(od,3);run(1.0);app.onMidi(ou,3);CHECK(theme::light==initialLight&&app.scale().octave==oct,"second OCT hold restores theme");
+      const int oct=app.scale().octave;uint8_t od[]={0x91,(uint8_t)SamplerApp::SAVE,100},ou[]={0x81,(uint8_t)SamplerApp::SAVE,0};
+      app.onMidi(od,3);run(1.0);app.onMidi(ou,3);CHECK(theme::light!=initialLight&&app.scale().octave==oct&&app.page()==SamplerApp::P_EFILTER,"SAVE hold toggles theme without navigating");
+      app.onMidi(od,3);run(1.0);app.onMidi(ou,3);CHECK(theme::light==initialLight&&app.scale().octave==oct,"second SAVE hold restores theme");
       btn(SamplerApp::GLO); CHECK(app.page() == SamplerApp::P_KEY, "short GLO still opens key page");
       btn(SamplerApp::SEL); CHECK(app.page() == SamplerApp::P_LEN, "SEL opens length page");
       btn(SamplerApp::SEL); run(0.6); CHECK(app.page() == SamplerApp::P_TEMPO && pageLed(SamplerApp::SEL) && !pageLed(SamplerApp::GLO), "SEL cycles to tempo and keeps its LED lit");
@@ -399,8 +399,8 @@ int main() {
       CHECK(rmsFrom(km) > 0.002, "KIT: the last of the 27 keys plays a pad (rms %.4f)", rmsFrom(km)); app.selectTrack(0); }
     app.seek(0.5f); run(0.05); { const float cp = app.status().clipPos[0]; CHECK(cp > 0.49f && cp < 0.65f, "seek: playhead jumps to the middle of the loop (%.3f)", cp); }
     uint8_t sd[3] = {0x91, (uint8_t)SamplerApp::SAVE, 100}, su[3] = {0x81, (uint8_t)SamplerApp::SAVE, 100};
-    app.onMidi(sd, 3); run(0.9); app.onMidi(su, 3); run(0.3);   // the FM-1 SAVE button neither saves nor clears any more
-    CHECK(app.loopExists() && app.page() == SamplerApp::P_SAVE, "SAVE button only opens the LOOP page (held for 0.9 s: loop stays)");
+    app.onMidi(sd, 3); run(0.1); app.onMidi(su, 3); run(0.3);   // short SAVE opens LOOP; no file operation
+    CHECK(app.loopExists() && app.page() == SamplerApp::P_SAVE, "short SAVE opens the LOOP page; loop stays");
     app.loopSave(); run(1.0);
     int wavs = 0; { FILE* p = popen("ls /tmp/fm1sampler_t2/sample_*.wav 2>/dev/null | wc -l", "r"); if (p) { fscanf(p, "%d", &wavs); pclose(p); } }
     CHECK(wavs == 1, "SAVE wrote the loop into the library (%d files)", wavs);
