@@ -192,8 +192,12 @@ static void sv_input(void){
         int down=!!(buttons&mask),was=!!(sv_btn&mask);
         if(down&&!was){sv_btn|=mask;sv_oct_at[o]=now;sv_oct_sent[o]=0;}
         if(!(sv_btn&mask))continue;
-        if(!sv_oct_sent[o]&&(!down||now-sv_oct_at[o]>=600)){
-            uint8_t gesture=now-sv_oct_at[o]>=600?SV_OCT_HOLD:SV_OCT_TAP;
+        // Freeze the classification before attempting USB transmission:
+        // a delayed tap must not turn into a hold under queue backpressure.
+        if(!sv_oct_sent[o]&&(!down||now-sv_oct_at[o]>=600))
+            sv_oct_sent[o]=now-sv_oct_at[o]>=600?3:2;
+        if(sv_oct_sent[o]>=2){
+            uint8_t gesture=sv_oct_sent[o]==3?SV_OCT_HOLD:SV_OCT_TAP;
             uint8_t payload[]={o,gesture};
             if(!sv_send(SV_OCTAVE,payload,2))continue;
             sv_oct_sent[o]=1;
