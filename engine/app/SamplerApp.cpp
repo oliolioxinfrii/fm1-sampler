@@ -360,7 +360,7 @@ void SamplerApp::setMixerOpen(bool on){
 SamplerApp::Knobs SamplerApp::mixerKnobs(){
     Knobs k;int t=track_;auto& x=ts_[t];
     k[0]=cont("LEVEL",&x.vol,[](float v){return pct(v);},[=]{applyMix(t);},.01f);
-    k[1]=cont("PAN",&x.pan,[](float v){int p=int(std::lround((v-.5f)*200));return p==0?std::string("C"):fmt("%s%d",p<0?"L":"R",std::abs(p));},[=]{applyMix(t);},.005f);
+    k[1]=cont("PAN",&x.pan,[](float v){int p=int(std::lround((v-.5f)*200));return p==0?std::string("C"):std::string(p<0?"L":"R")+std::to_string(std::abs(p));},[=]{applyMix(t);},.005f);
     k[2]=cont("DELAY SEND",&x.echoDelay,[](float v){return pct(v);},[=]{editEchoFx(t);},.01f);
     k[3]=cont("ROOM SEND",&x.echoRoom,[](float v){return pct(v);},[=]{editEchoFx(t);},.01f);
     return k;

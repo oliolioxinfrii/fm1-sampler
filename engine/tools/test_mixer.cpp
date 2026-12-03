@@ -31,6 +31,7 @@ int main(){
         for(int i=0;i<300&&(s.trackLabel(0).empty()||s.trackLabel(1).empty());++i){run(1);std::this_thread::sleep_for(std::chrono::milliseconds(2));}
         assert(!s.trackLabel(0).empty()&&!s.trackLabel(1).empty());
         app.gotoPage(SamplerApp::P_EFILTER);app.setMixerOpen(true);app.selectTrack(1);auto k=app.mixerKnobs();assert(k[0].name=="LEVEL"&&k[1].name=="PAN"&&k[2].name=="DELAY SEND"&&k[3].name=="ROOM SEND");
+        k[1].set(0.f);assert(app.mixerKnobs()[1].value=="L100");k[1].set(.5f);assert(app.mixerKnobs()[1].value=="C");k[1].set(1.f);assert(app.mixerKnobs()[1].value=="R100");k[1].set(.5f);
         k[0].set(.6f);k[2].set(.3f);k[3].set(.2f);assert(std::abs(app.state(1).vol-.6f)<1e-6&&std::abs(app.state(1).echoDelay-.3f)<1e-6&&std::abs(app.state(1).echoRoom-.2f)<1e-6);
         app.setMixerState(1,1);assert(!app.mixerAudible(1)&&app.state(1).vol==.6f);app.setMixerState(1,2);assert(app.mixerAudible(1)&&!app.mixerAudible(0));app.setMixerState(1,0);
         app.setMixerOpen(false);assert(app.track()==0&&app.page()==SamplerApp::P_EFILTER);
