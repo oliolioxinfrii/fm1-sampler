@@ -48,6 +48,20 @@ int main(){
         app.setMixerState(0,1);run(120);assert(s.status().mixerPeak[0][0]<.01f);assert(s.mixerSamples(0,copy.data()));for(float v:copy)assert(std::abs(v)<1e-5);
         app.setMixerState(0,0);app.setMixerState(1,2);run(120);assert(s.status().mixerPeak[0][0]<.01f);
         ui.setSize(960,450,0,0);ui.frame(now);bool heading=false;for(auto& op:ui.ops())if(op.type==UiOp::TEXT&&op.text=="MIXER / STEREO SPECTRUM")heading=true;assert(heading);
+        // Match the physical PRESETS (left) / ALGORITHM (right) arrangement.
+        bool stateLeft=false,masterRight=false;
+        for(const auto& op:ui.ops())if(op.type==UiOp::TEXT){
+            if(op.text=="CHANNEL STATE")stateLeft=std::abs(op.f[0]-687)<.01f;
+            if(op.text=="MASTER")masterRight=std::abs(op.f[0]-816)<.01f;
+        }
+        assert(stateLeft&&masterRight);
+        const int selected=app.track(),oldState=app.mixerState(selected);
+        const float oldMaster=app.mixerMaster();
+        ui.touch(0,745,395,now);ui.touch(2,745,395,now);
+        assert(app.mixerState(selected)==(oldState+1)%3&&std::abs(app.mixerMaster()-oldMaster)<.001f);
+        ui.frame(now);ui.touch(0,846,395,now);ui.touch(2,846,395,now);
+        assert(std::abs(app.mixerMaster()-.25f)<.015f&&app.mixerState(selected)==(oldState+1)%3);
+        app.setMixerMaster(oldMaster);app.setMixerState(selected,oldState);
         app.setMixerOpen(false);
         auto hold=[&](int b){uint8_t down[]={0x91,uint8_t(b),100},up[]={0x81,uint8_t(b),0};app.onMidi(down,3);run(135);app.onMidi(up,3);run(1);};
         app.setEditor(false);app.gotoPage(SamplerApp::P_ENV);app.setMixerOpen(true);

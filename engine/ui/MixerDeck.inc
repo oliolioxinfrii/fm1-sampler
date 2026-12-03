@@ -83,9 +83,10 @@ void SamplerUI::mixerDeck(){
     endClip();line(x0,cy,x1,cy,WELL_DIM,.7f);
     auto bar=[&](Rect b,float v,uint32_t c,std::function<void(float)> f){bevel(b,TRACK,true);if(v>0)rrect({b.x+2,b.y+2,(b.w-4)*v,b.h-4},0,c);auto set=[b,f](float px,float){f(clamp01((px-b.x-2)/(b.w-4)));};hit(b,set,set);};
     for(int i=0;i<4;++i){float x=20+i*164.f;text(x,367,10,TEXT,"K"+std::to_string(i+1)+" / "+k[i].name,0,true);text(x+156,367,11,DIM,k[i].value,2);bar({x,382,156,32},k[i].norm,color,[this,t,i](float v){if(app_.track()==t)app_.mixerKnobs()[i].set(v);});}
-    bevel({680,355,260,76},SURFACE);text(687,366,10,DIM,"ALGORITHM");text(804,366,10,TEXT,num("%.0f%%",100*app_.mixerMaster()),2,true);text(816,366,10,DIM,"PRESETS");text(932,366,10,TEXT,readState(t),2,true);
-    bar({687,382,117,26},clamp01(app_.mixerMaster()),ACCENT,[this](float v){app_.setMixerMaster(v);});button({816,382,116,26},readState(t),app_.mixerState(t)!=0,[this,t]{app_.setMixerState(t,(app_.mixerState(t)+1)%3);},10,true,color);
-    text(687,420,9,DIM,"MASTER");text(816,420,9,DIM,"CHANNEL STATE");
+    bevel({680,355,260,76},SURFACE);text(687,366,10,DIM,"CHANNEL STATE");text(816,366,10,DIM,"MASTER");text(932,366,10,TEXT,num("%.0f%%",100*app_.mixerMaster()),2,true);
+    button({687,382,117,26},readState(t),app_.mixerState(t)!=0,[this,t]{app_.setMixerState(t,(app_.mixerState(t)+1)%3);},10,true,color);
+    bar({816,382,116,26},clamp01(app_.mixerMaster()),ACCENT,[this](float v){app_.setMixerMaster(v);});
+    text(687,420,9,DIM,"PRESETS KNOB");text(816,420,9,DIM,"ALGORITHM KNOB");
     text(20,440,9,DIM,"SELECT / TRACK "+std::to_string(t+1));
     auto db=[](float p){return p<=1e-6f?std::string("-INF"):num("%.1f",20*std::log10(p));};
     text(420,440,9,mixerOverShown_?AMBER:DIM,mixerOverShown_?"PEAK OVER":"PEAK OK",2,true);
